@@ -407,6 +407,8 @@ func (m *mainWindow) run(id string) {
 				store.SendCommandToBackground(id, message.ID, nil)
 			}
 		}
+	case "clearChat":
+		m.clearChat(m.selection.ChatID)
 	case "deleteChat":
 		m.deleteChat(m.selection.ChatID)
 	}
@@ -497,6 +499,46 @@ func (m *mainWindow) deleteSection(id string) {
 	}, func(answer int) {
 		if answer == 0 {
 			store.DeleteSection(id)
+		}
+	})
+}
+
+func (m *mainWindow) clearChat(chatID string) {
+	chat := store.Chat(chatID)
+	if chat == nil {
+		mygo.Shell.Beep()
+		return
+	}
+	informative := L("All messages in this chat are removed from this Device and from paired Devices.")
+	if chat.IsBotDM() {
+		informative = L("All messages in this chat are removed from this Device and from paired Devices. The bot, its memory, and its routines stay.")
+	}
+	m.showAlert(alertOptions{
+		Message:     L("Clear “%@”?", store.Title(chat)),
+		Informative: informative,
+		Style:       alertWarning,
+		Buttons:     []alertButton{{Title: L("Clear Chat"), Destructive: true}, {Title: L("Cancel")}},
+	}, func(answer int) {
+		if answer == 0 {
+			store.ClearChat(chatID)
+		}
+	})
+}
+
+func (m *mainWindow) deleteMessage(chatID, messageID string) {
+	chat := store.Chat(chatID)
+	if chat == nil || chat.Message(messageID) == nil {
+		mygo.Shell.Beep()
+		return
+	}
+	m.showAlert(alertOptions{
+		Message:     L("Delete this message?"),
+		Informative: L("This message is removed from this Device and from paired Devices."),
+		Style:       alertWarning,
+		Buttons:     []alertButton{{Title: L("Delete"), Destructive: true}, {Title: L("Cancel")}},
+	}, func(answer int) {
+		if answer == 0 {
+			store.DeleteMessage(chatID, messageID)
 		}
 	})
 }
@@ -858,9 +900,9 @@ func (m *mainWindow) contentHeader(c *ui.Context, chatID, title, subtitle string
 			})
 		}
 		ui.Column(c).Shrink(1).MinWidth(0).Justify(ui.Center).Children(func() {
-			ui.Text(c, title).FontSize(13).FontWeight(700).FixedLineHeight(16).SingleLine()
+			ui.Text(c, title).FontSize(fontSize(c, 13)).FontWeight(700).FixedLineHeight(fontSize(c, 16)).SingleLine()
 			if subtitle != "" {
-				ui.Text(c, subtitle).FontSize(11).FixedLineHeight(14).TextColor(p.Label2).SingleLine()
+				ui.Text(c, subtitle).FontSize(fontSize(c, 11)).FixedLineHeight(fontSize(c, 14)).TextColor(p.Label2).SingleLine()
 			}
 		})
 		ui.Spacer(c)

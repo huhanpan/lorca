@@ -216,7 +216,7 @@ func (st *lookState) view(c *ui.Context, s *sheet, w *appWindow) {
 			if st.hasImage() {
 				text = L("The image shows in place of the shape and color. It is resized to %d px and shared encrypted, like an attachment.", avatarSide)
 			}
-			ui.Text(c, text).FontSize(textCaption).LineHeight(1.4).TextColor(p.Label3)
+			ui.Text(c, text).FontSize(fontSize(c, textCaption)).LineHeight(1.4).TextColor(p.Label3)
 		})
 	})
 	switch {
@@ -230,5 +230,5 @@ func (st *lookState) view(c *ui.Context, s *sheet, w *appWindow) {
 
 // lookHeading is a small caption over a group of choices.
 func lookHeading(c *ui.Context, title string) {
-	ui.Text(c, strings.ToUpper(title)).FontSize(10).FontWeight(600).TextColor(colors(c).Label3).Margin(0, 0, 6, 0)
+	ui.Text(c, strings.ToUpper(title)).FontSize(fontSize(c, 10)).FontWeight(600).TextColor(colors(c).Label3).Margin(0, 0, 6, 0)
 }

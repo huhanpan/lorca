@@ -61,9 +61,9 @@ func section(c *ui.Context, title string, style sectionStyle, accessory func(), 
 			}
 			header.Children(func() {
 				if style == sectionCaption {
-					ui.Text(c, strings.ToUpper(title)).Grow(1).FontSize(10).FontWeight(600).TextColor(p.Label3).LetterSpacing(0.2).SingleLine()
+					ui.Text(c, strings.ToUpper(title)).Grow(1).FontSize(fontSize(c, 10)).FontWeight(600).TextColor(p.Label3).LetterSpacing(0.2).SingleLine()
 				} else {
-					ui.Text(c, title).Grow(1).FontSize(13).FontWeight(700).TextColor(p.Label).SingleLine()
+					ui.Text(c, title).Grow(1).FontSize(fontSize(c, 13)).FontWeight(700).TextColor(p.Label).SingleLine()
 				}
 				if accessory != nil {
 					ui.Row(c).Margin(-6, 0).Children(accessory)
@@ -88,11 +88,11 @@ func section(c *ui.Context, title string, style sectionStyle, accessory func(), 
 
 // rowBox is a row's box: its children in a line, 32 tall at least.
 func rowBox(c *ui.Context) ui.Element {
-	return ui.Row(c).Gap(10).MinHeight(32).Padding(8, 12).MinWidth(0)
+	return ui.Row(c).Gap(10).MinHeight(scaledUp(c, 32)).Padding(8, 12).MinWidth(0)
 }
 
 func rowKey(c *ui.Context, label string) ui.Element {
-	return ui.Text(c, label).FontSize(12).TextColor(colors(c).Label2).SingleLine()
+	return ui.Text(c, label).FontSize(fontSize(c, 12)).TextColor(colors(c).Label2).SingleLine()
 }
 
 // keyValueRow is a key on the left and a value on the right that wraps and can be selected.
@@ -100,9 +100,9 @@ func keyValueRow(c *ui.Context, k *card, label, value string, mono bool, tint *u
 	r := k.row(rowBox(c).AlignItems(ui.Start).Label(label))
 	r.Children(func() {
 		rowKey(c, label).Padding(1, 0, 0, 0)
-		v := ui.Text(c, value).Grow(1).Shrink(1).MinWidth(0).TextAlign(ui.End).FontSize(12).Selectable()
+		v := ui.Text(c, value).Grow(1).Shrink(1).MinWidth(0).TextAlign(ui.End).FontSize(fontSize(c, 12)).Selectable()
 		if mono {
-			v.Font(monoFont).FontSize(11)
+			v.Font(monoFont).FontSize(fontSize(c, 11))
 		}
 		if tint != nil {
 			v.TextColor(*tint)
@@ -151,8 +151,8 @@ func botRow(c *ui.Context, k *card, bot *model.Bot, o botRowOptions) (ui.Element
 			result.Avatar = a.Clicked()
 		}
 		ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(1).Children(func() {
-			ui.Text(c, title).FontSize(13).FontWeight(500).SingleLine()
-			ui.Text(c, o.Detail).FontSize(textCaption).TextColor(p.Label2).SingleLine()
+			ui.Text(c, title).FontSize(fontSize(c, 13)).FontWeight(500).SingleLine()
+			ui.Text(c, o.Detail).FontSize(fontSize(c, textCaption)).TextColor(p.Label2).SingleLine()
 		})
 		if o.AccessorySymbol != "" {
 			b := ui.ButtonBase(c).Size(22, 22).Radius(5).Center().TextColor(p.Label3).Label(o.AccessoryTooltip)
@@ -236,9 +236,9 @@ func statusRow(c *ui.Context, k *card, o statusRowOptions) (ui.Element, statusRo
 			}
 		})
 		ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(1).Children(func() {
-			ui.Text(c, o.Title).FontSize(12.5).FontWeight(500).MaxLines(1)
+			ui.Text(c, o.Title).FontSize(fontSize(c, 12.5)).FontWeight(500).MaxLines(1)
 			if o.Subtitle != "" {
-				subtitle := ui.Text(c, o.Subtitle).FontSize(textCaption).TextColor(p.Label2)
+				subtitle := ui.Text(c, o.Subtitle).FontSize(fontSize(c, textCaption)).TextColor(p.Label2)
 				if o.SubtitleLines > 0 {
 					subtitle.MaxLines(o.SubtitleLines)
 				}
@@ -261,7 +261,7 @@ func statusRow(c *ui.Context, k *card, o statusRowOptions) (ui.Element, statusRo
 				state = ui.Row(c).TextColor(tint).Label(o.State).Tooltip(o.State)
 				state.Children(func() { symbol(c, o.StateSymbol, 14, 2.4) })
 			} else {
-				state = ui.Text(c, o.State).FontSize(11).FontWeight(500).TextColor(tint).TextAlign(ui.End).MaxWidthPercent(45)
+				state = ui.Text(c, o.State).FontSize(fontSize(c, 11)).FontWeight(500).TextColor(tint).TextAlign(ui.End).MaxWidthPercent(45)
 			}
 			if o.StateDetail != "" {
 				state.Cursor(ui.CursorPointer)
@@ -350,7 +350,7 @@ func actionRow(c *ui.Context, k *card, label string, o actionRowOptions) (ui.Ele
 	}
 	r.Children(func() {
 		rowKey(c, label)
-		v := ui.Text(c, o.Value).Grow(1).Shrink(1).MinWidth(0).TextAlign(ui.End).FontSize(12).SingleLine()
+		v := ui.Text(c, o.Value).Grow(1).Shrink(1).MinWidth(0).TextAlign(ui.End).FontSize(fontSize(c, 12)).SingleLine()
 		if o.Mono {
 			v.Font(monoFont).FontWeight(600).Selectable()
 		}
@@ -363,7 +363,7 @@ func actionRow(c *ui.Context, k *card, label string, o actionRowOptions) (ui.Ele
 		if o.Busy {
 			spinner(c, 12).Label(o.Action)
 		} else if o.Action != "" {
-			b := ui.ButtonBase(c).Gap(4).FontSize(12).FontWeight(500).TextColor(p.Accent).Label(o.Action).Cursor(ui.CursorPointer)
+			b := ui.ButtonBase(c).Gap(4).FontSize(fontSize(c, 12)).FontWeight(500).TextColor(p.Accent).Label(o.Action).Cursor(ui.CursorPointer)
 			if o.Copied {
 				b.TextColor(p.Green)
 			}
@@ -391,13 +391,13 @@ func disclosureRow(c *ui.Context, k *card, label, value string, tint *ui.Color) 
 	if tint != nil {
 		valueColor = *tint
 	}
-	r := k.row(rowBox(c).Height(32).Padding(0, 12).Label(label).Cursor(ui.CursorPointer))
+	r := k.row(rowBox(c).MinHeight(scaledUp(c, 32)).Padding(6, 12).Label(label).Cursor(ui.CursorPointer))
 	if r.Hovered() {
 		r.Background(p.RowHover)
 	}
 	r.Children(func() {
 		rowKey(c, label)
-		ui.Text(c, value).Grow(1).Shrink(1).MinWidth(0).TextAlign(ui.End).FontSize(12).TextColor(valueColor).SingleLine()
+		ui.Text(c, value).Grow(1).Shrink(1).MinWidth(0).TextAlign(ui.End).FontSize(fontSize(c, 12)).TextColor(valueColor).SingleLine()
 		ui.Row(c).Shrink(0).TextColor(p.Label3).Margin(0, 0, 0, -4).Children(func() { symbol(c, "chevron.right", 12, 2.2) })
 	})
 	return r.Clicked()
@@ -410,7 +410,7 @@ func summaryActionRow(c *ui.Context, k *card, label, value, action string) bool 
 	clicked := false
 	r := k.row(ui.Column(c).Gap(2).Padding(6, 12, 8, 12).Label(label))
 	if value == "" {
-		r.Height(32).Padding(0, 12).Justify(ui.Center)
+		r.MinHeight(scaledUp(c, 32)).Padding(6, 12).Justify(ui.Center)
 	}
 	r.Children(func() {
 		ui.Row(c).Gap(8).Justify(ui.SpaceBetween).Children(func() {
@@ -418,7 +418,7 @@ func summaryActionRow(c *ui.Context, k *card, label, value, action string) bool 
 			clicked = linkButton(c, action, false).Clicked()
 		})
 		if value != "" {
-			ui.Text(c, value).FontSize(textCaption).TextColor(p.Label2).MaxLines(2)
+			ui.Text(c, value).FontSize(fontSize(c, textCaption)).TextColor(p.Label2).MaxLines(2)
 		}
 	})
 	return clicked
@@ -445,12 +445,12 @@ func editableRow(c *ui.Context, k *card, label, value, placeholder string, mono,
 			if !s.editing {
 				s.draft = value
 			}
-			field := ui.TextInputBase(c, &s.draft).Grow(1).Shrink(1).MinWidth(0).FontSize(12).TextColor(p.Label).FocusRing(false).Label(label)
+			field := ui.TextInputBase(c, &s.draft).Grow(1).Shrink(1).MinWidth(0).FontSize(fontSize(c, 12)).TextColor(p.Label).FocusRing(false).Label(label)
 			if placeholder != "" {
 				field.Placeholder(placeholder)
 			}
 			if mono {
-				field.Font(monoFont).FontSize(11)
+				field.Font(monoFont).FontSize(fontSize(c, 11))
 			}
 			focused := field.Focused()
 			if alignRight && !focused {
@@ -484,8 +484,8 @@ func switchRow(c *ui.Context, k *card, symbolName string, tint ui.Color, title s
 	r.Children(func() {
 		ui.Row(c).Width(18).Justify(ui.Center).TextColor(tint).Children(func() { symbol(c, symbolName, 15, 1.8) })
 		ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(1).Children(func() {
-			ui.Text(c, title).FontSize(12.5).FontWeight(500).SingleLine()
-			ui.RichText(c, detail...).FontSize(textCaption).TextColor(p.Label2).SingleLine()
+			ui.Text(c, title).FontSize(fontSize(c, 12.5)).FontWeight(500).SingleLine()
+			ui.RichText(c, detail...).FontSize(fontSize(c, textCaption)).TextColor(p.Label2).SingleLine()
 		})
 		toggle := toggleSwitch(c, on, true).Tooltip(toggleTooltip).Label(toggleTooltip).
 			OnChange(func() { change(*on) })
@@ -511,7 +511,7 @@ func channelRow(c *ui.Context, k *card, channel *model.Channel, change func(bool
 		}
 		icon.Children(func() { pluginTile(c, channel.Service, "paperplane", 18) })
 		ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(1).Children(func() {
-			ui.Text(c, channel.Name).FontSize(12.5).FontWeight(500).SingleLine()
+			ui.Text(c, channel.Name).FontSize(fontSize(c, 12.5)).FontWeight(500).SingleLine()
 			detail := []ui.Span{{Text: channel.Listen.Summary(), Color: p.Label2}}
 			switch channel.State {
 			case model.ChannelHeld:
@@ -534,7 +534,7 @@ func channelRow(c *ui.Context, k *card, channel *model.Channel, change func(bool
 				}
 				detail = append([]ui.Span{{Text: words, Color: p.Orange}, {Text: " · ", Color: p.Label2}}, detail...)
 			}
-			ui.RichText(c, detail...).FontSize(textCaption).TextColor(p.Label2).MaxLines(2)
+			ui.RichText(c, detail...).FontSize(fontSize(c, textCaption)).TextColor(p.Label2).MaxLines(2)
 		})
 		on := !paused
 		tooltip := L("Pause %@", channel.Name)
@@ -554,7 +554,7 @@ func noteRow(c *ui.Context, k *card, text string, tint *ui.Color) ui.Element {
 	p := colors(c)
 	r := k.row(ui.Row(c).Padding(10, 12))
 	r.Children(func() {
-		t := ui.Text(c, text).FontSize(textCaption).TextColor(p.Label2).LineHeight(1.4)
+		t := ui.Text(c, text).FontSize(fontSize(c, textCaption)).TextColor(p.Label2).LineHeight(1.4)
 		if tint != nil {
 			t.TextColor(*tint)
 		}
@@ -569,7 +569,7 @@ func accessoryRow(c *ui.Context, k *card, label, tooltip string, control func())
 		r.Tooltip(tooltip)
 	}
 	r.Children(func() {
-		ui.Text(c, label).Grow(1).Shrink(1).MinWidth(0).FontSize(12.5)
+		ui.Text(c, label).Grow(1).Shrink(1).MinWidth(0).FontSize(fontSize(c, 12.5))
 		ui.Row(c).Children(control)
 	})
 	return r

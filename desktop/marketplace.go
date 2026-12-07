@@ -629,10 +629,10 @@ func marketRow(c *ui.Context, key string, o marketRowOptions, media, accessory f
 			ui.Column(c).Gap(2).Grow(1).Shrink(1).MinWidth(0).Children(func() {
 				spans := []ui.Span{{Text: o.Title}}
 				if o.Byline != "" {
-					spans = append(spans, ui.Span{Text: "  " + o.Byline, Size: 12, Weight: 400, Color: p.Label2})
+					spans = append(spans, ui.Span{Text: "  " + o.Byline, Size: fontSize(c, 12), Weight: 400, Color: p.Label2})
 				}
-				ui.RichText(c, spans...).FontSize(13).FontWeight(600).SingleLine()
-				ui.Text(c, o.Subtitle).FontSize(12.5).TextColor(p.Label2).SingleLine()
+				ui.RichText(c, spans...).FontSize(fontSize(c, 13)).FontWeight(600).SingleLine()
+				ui.Text(c, o.Subtitle).FontSize(fontSize(c, 12.5)).TextColor(p.Label2).SingleLine()
 			})
 			if accessory != nil {
 				ui.Row(c).Children(accessory)
@@ -669,7 +669,7 @@ func (mk *marketplace) installedAccessory(c *ui.Context, current model.Installed
 	case model.PluginReady:
 		ui.Row(c).Gap(5).Children(func() {
 			symbol(c, "checkmark", 12, 2.6).TextColor(p.Green)
-			ui.Text(c, L("Added")).FontSize(12.5).TextColor(p.Label2).SingleLine()
+			ui.Text(c, L("Added")).FontSize(fontSize(c, 12.5)).TextColor(p.Label2).SingleLine()
 		})
 	case model.PluginNeedsAuth, model.PluginInsufficientAccess:
 		if pushButton(c, L("Connect"), pushOptions{}).Clicked() {
@@ -682,7 +682,7 @@ func (mk *marketplace) installedAccessory(c *ui.Context, current model.Installed
 	default:
 		// What went wrong, in full, is the tooltip and in the plugin's sheet.
 		text, tone := current.ShortStatus()
-		ui.Text(c, text).FontSize(12.5).TextColor(p.tone(tone)).SingleLine().Tooltip(current.Detail)
+		ui.Text(c, text).FontSize(fontSize(c, 12.5)).TextColor(p.tone(tone)).SingleLine().Tooltip(current.Detail)
 	}
 }
 
@@ -736,7 +736,7 @@ func (mk *marketplace) section(c *ui.Context, title string, items []marketItem, 
 			header.Padding(0, 12)
 		}
 		header.Children(func() {
-			ui.Text(c, title).FontSize(14).FontWeight(600).SingleLine().Shrink(1)
+			ui.Text(c, title).FontSize(fontSize(c, 14)).FontWeight(600).SingleLine().Shrink(1)
 			switch {
 			case viewAll != nil:
 				if hoverButton(c, hoverButtonOptions{Title: L("View all")}).Clicked() {
@@ -753,7 +753,7 @@ func (mk *marketplace) section(c *ui.Context, title string, items []marketItem, 
 // marketPageTitle is a page's own title, large, with an optional control at its trailing end.
 func marketPageTitle(c *ui.Context, text string, control func()) {
 	ui.Row(c).Gap(12).Padding(0, 12).Justify(ui.SpaceBetween).Children(func() {
-		ui.Text(c, text).FontSize(22).FontWeight(600).Shrink(1)
+		ui.Text(c, text).FontSize(fontSize(c, 22)).FontWeight(600).Shrink(1)
 		if control != nil {
 			control()
 		}
@@ -763,7 +763,7 @@ func marketPageTitle(c *ui.Context, text string, control func()) {
 // marketStatusLine is a line of secondary text on the rows' leading edge, for loading, empty, and
 // notes.
 func marketStatusLine(c *ui.Context, text string) ui.Element {
-	return ui.Text(c, text).Padding(0, 12).FontSize(13).LineHeight(1.4).TextColor(colors(c).Label2)
+	return ui.Text(c, text).Padding(0, 12).FontSize(fontSize(c, 13)).LineHeight(1.4).TextColor(colors(c).Label2)
 }
 
 // marketKindFilter is All, Plugins, and Bots, when both kinds are there.

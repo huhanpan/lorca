@@ -87,6 +87,24 @@ export function ChatsScreen({ sidebar = false, bar = true }: { sidebar?: boolean
     else router.push(`/chat/${chat.id}`);
   }, [router]);
 
+  const confirmClear = useCallback((chat: Chat) => {
+    const bot = deletesBot(chat);
+    alert(
+      t("Clear “{name}”?", { name: chatTitle(chat) }),
+      bot
+        ? t("All messages in this chat are removed from every paired Device. The bot, its memory, and its routines stay.")
+        : t("All messages in this chat are removed from every paired Device."),
+      [
+        { text: t("Cancel"), style: "cancel" },
+        {
+          text: t("Clear Chat"),
+          style: "destructive",
+          onPress: () => engine.clearChat(chat.id),
+        },
+      ],
+    );
+  }, []);
+
   const confirmDelete = useCallback((chat: Chat) => {
     const { sidebar, openChatId } = latest.current;
     const bot = deletesBot(chat);
@@ -122,12 +140,13 @@ export function ChatsScreen({ sidebar = false, bar = true }: { sidebar?: boolean
             width={sidebar ? sidebarWidth : undefined}
             sections={sections}
             onOpen={openChat}
+            onClear={confirmClear}
             onDelete={confirmDelete}
           />
         );
-      return <PeekChatRow chat={chat} bots={bots} working={working} responding={responding.has(chat.id)} sections={sections} onDelete={confirmDelete} />;
+      return <PeekChatRow chat={chat} bots={bots} working={working} responding={responding.has(chat.id)} sections={sections} onClear={confirmClear} onDelete={confirmDelete} />;
     },
-    [bots, confirmDelete, openChat, openChatId, responding, searchingText, sections, sidebar, sidebarWidth, workingBots],
+    [bots, confirmClear, confirmDelete, openChat, openChatId, responding, searchingText, sections, sidebar, sidebarWidth, workingBots],
   );
 
   return (
@@ -438,7 +457,7 @@ function runSidebarAction(chat: Chat, event: string): boolean {
 
 /// A row whose long press opens a native menu: every row on Android, a sidebar row on iOS.
 /// Memoized: the list sits under an open chat and renders again with every change to any chat.
-const MenuChatRow = memo(function MenuChatRow({ chat, bots, working, responding, selected, width: fixedWidth, sections, onOpen, onDelete }: { chat: Chat; bots: Map<string, Bot>; working: boolean; responding: boolean; selected?: boolean; width?: number; sections: Section[]; onOpen: (chat: Chat) => void; onDelete: (chat: Chat) => void }) {
+const MenuChatRow = memo(function MenuChatRow({ chat, bots, working, responding, selected, width: fixedWidth, sections, onOpen, onClear, onDelete }: { chat: Chat; bots: Map<string, Bot>; working: boolean; responding: boolean; selected?: boolean; width?: number; sections: Section[]; onOpen: (chat: Chat) => void; onClear: (chat: Chat) => void; onDelete: (chat: Chat) => void }) {
   useLanguage();
   const menuRef = useRef<MenuComponentRef>(null);
   const onPress = useCallback(() => onOpen(chat), [chat, onOpen]);
@@ -451,6 +470,7 @@ const MenuChatRow = memo(function MenuChatRow({ chat, bots, working, responding,
     { id: "pin", title: chat.is_pinned ? t("Unpin") : t("Pin"), image: ios ? (chat.is_pinned ? "pin.slash" : "pin") : AndroidIcons.pin, state: !ios && chat.is_pinned ? "on" : "off" },
     ...sidebarActions(chat, sections),
     ...(chat.unread_count > 0 ? [{ id: "read", title: t("Mark as Read"), image: ios ? "checkmark.circle" : AndroidIcons.read } satisfies MenuAction] : []),
+    { id: "clear", title: t("Clear Chat"), image: ios ? "eraser" : AndroidIcons.delete, attributes: { destructive: true } },
     { id: "delete", title: deletesBot(chat) ? t("Delete Bot") : t("Delete"), image: ios ? "trash" : AndroidIcons.delete, attributes: { destructive: true } },
   ];
 
@@ -465,6 +485,7 @@ const MenuChatRow = memo(function MenuChatRow({ chat, bots, working, responding,
         if (nativeEvent.event === "pin") void engine.pinChat(chat.id, !chat.is_pinned);
         else if (runSidebarAction(chat, nativeEvent.event)) return;
         else if (nativeEvent.event === "read") markRead(chat.id);
+        else if (nativeEvent.event === "clear") onClear(chat);
         else if (nativeEvent.event === "delete") onDelete(chat);
       }}
     >
@@ -477,7 +498,7 @@ const MenuChatRow = memo(function MenuChatRow({ chat, bots, working, responding,
 
 /// An iPhone row, as in Messages: a tap opens the chat, a long press peeks at it with its menu, a
 /// swipe to the left offers Pin and Delete and one to the right Mark as Read.
-const PeekChatRow = memo(function PeekChatRow({ chat, bots, working, responding, sections, onDelete }: { chat: Chat; bots: Map<string, Bot>; working: boolean; responding: boolean; sections: Section[]; onDelete: (chat: Chat) => void }) {
+const PeekChatRow = memo(function PeekChatRow({ chat, bots, working, responding, sections, onClear, onDelete }: { chat: Chat; bots: Map<string, Bot>; working: boolean; responding: boolean; sections: Section[]; onClear: (chat: Chat) => void; onDelete: (chat: Chat) => void }) {
   useLanguage();
   const router = useRouter();
   const title = chatTitle(chat);
@@ -564,6 +585,9 @@ const PeekChatRow = memo(function PeekChatRow({ chat, bots, working, responding,
             {t("Mark as Read")}
           </Link.MenuAction>
         ) : null}
+        <Link.MenuAction icon="eraser" destructive onPress={() => onClear(chat)}>
+          {t("Clear Chat")}
+        </Link.MenuAction>
         <Link.MenuAction icon="trash" destructive onPress={() => onDelete(chat)}>
           {deletesBot(chat) ? t("Delete Bot") : t("Delete")}
         </Link.MenuAction>

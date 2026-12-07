@@ -283,6 +283,14 @@ enum ChatsCommand {
         /// The bot's name or id.
         bot: String,
     },
+    /// Remove every message in a chat while keeping the chat and its bots.
+    ///
+    ///   lorca chats clear Chef
+    #[usage(verbatim_doc_comment)]
+    Clear {
+        /// The chat's title, bot name, or id, as `lorca chats list` shows it.
+        chat: String,
+    },
 }
 
 #[derive(Subcommands, Debug)]
@@ -579,6 +587,22 @@ async fn chats(app: &std::sync::Arc<App>, command: ChatsCommand) -> anyhow::Resu
             };
             result.map_err(|message| anyhow::anyhow!(message))?;
             println!("{} is now the owner of {title}.", bot.name);
+            Ok(())
+        }
+        ChatsCommand::Clear { chat } => {
+            let chat = app.find_chat(&chat).map_err(|message| anyhow::anyhow!("{message} `lorca chats list` shows the chats."))?;
+            let title = app.chat_title(&chat.meta);
+            let params = serde_json::json!({ "chat_id": chat.meta.id });
+            let result = match serve_call(&app.config, "chats.clear", &params).await? {
+                Some(result) => result,
+                None => {
+                    let result = Box::pin(lorca::api::dispatch(app, "chats.clear", params)).await;
+                    flush_outbox_once(app).await;
+                    result
+                }
+            };
+            result.map_err(|message| anyhow::anyhow!(message))?;
+            println!("Cleared {title}.");
             Ok(())
         }
     }

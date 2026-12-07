@@ -127,7 +127,7 @@ func (w *appWindow) channelView(c *ui.Context, s *sheet, title, channelID string
 		}
 		section(c, L("Task"), sectionCaption, nil, func(k *card) {
 			k.row(ui.Row(c).Padding(10, 12).Children(func() {
-				ui.Text(c, channel.Task).FontSize(12).LineHeight(1.4).Selectable()
+				ui.Text(c, channel.Task).FontSize(fontSize(c, 12)).LineHeight(1.4).Selectable()
 			}))
 		})
 		kept := store.Conversations(channel.ID)

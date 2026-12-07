@@ -567,6 +567,7 @@ impl App {
                     | Event::AttentionChanged(_)
                     | Event::MessageUpdated { .. }
                     | Event::MessageRemoved { .. }
+                    | Event::ChatCleared { .. }
                     | Event::ChatRemoved { .. }
                     | Event::RosterChanged { .. }
                     | Event::ChatUsageChanged { .. }
@@ -992,6 +993,25 @@ impl App {
             [] => Err(format!("No group is called \"{query}\".")),
             many => Err(format!(
                 "{} groups are called \"{query}\"; name one by its id: {}.",
+                many.len(),
+                many.iter().map(|chat| chat.meta.id.as_str()).collect::<Vec<_>>().join(", ")
+            )),
+        }
+    }
+
+    /// A chat a person names: its id, or its title (a bot's name for a DM) in any case.
+    pub fn find_chat(&self, query: &str) -> Result<Chat, String> {
+        let query = query.trim();
+        let chats = self.state.lock().unwrap().chats.clone();
+        if let Some(chat) = chats.iter().find(|chat| chat.meta.id == query) {
+            return Ok(chat.clone());
+        }
+        let named: Vec<&Chat> = chats.iter().filter(|chat| self.chat_title(&chat.meta).to_lowercase() == query.to_lowercase()).collect();
+        match named.as_slice() {
+            [chat] => Ok((*chat).clone()),
+            [] => Err(format!("No chat is called \"{query}\".")),
+            many => Err(format!(
+                "{} chats are called \"{query}\"; name one by its id: {}.",
                 many.len(),
                 many.iter().map(|chat| chat.meta.id.as_str()).collect::<Vec<_>>().join(", ")
             )),
@@ -1540,6 +1560,52 @@ impl App {
         self.roster_changed(true);
     }
 
+    /// Removes every message in `chat_id` while keeping the chat, its bots, their memory,
+    /// routines, skills, tasks, and shared project context. Resets unread counts, compactions,
+    /// and the current context size so the next turn starts from an empty transcript.
+    pub fn clear_chat(&self, chat_id: &str, upload: bool) -> anyhow::Result<()> {
+        self.cancel_chat(chat_id);
+        let _order = self.message_order.lock().unwrap();
+        let (snapshot, unread_changed, had_usage) = {
+            let mut state = self.state.lock().unwrap();
+            let Some(chat) = state.chats.iter_mut().find(|c| c.meta.id == chat_id) else {
+                if upload {
+                    anyhow::bail!("Unknown chat");
+                }
+                return Ok(());
+            };
+            let unread_changed = chat.unread_count > 0;
+            chat.unread_count = 0;
+            chat.compactions.clear();
+            let mut had_usage = false;
+            if let Some(usage) = chat.usage.as_mut() {
+                usage.context_tokens = 0;
+                usage.context_estimated = false;
+                had_usage = true;
+            }
+            for usage in chat.runner_usage.values_mut() {
+                usage.context_tokens = 0;
+                usage.context_estimated = false;
+                had_usage = true;
+            }
+            (state.clone(), unread_changed, had_usage)
+        };
+        if let Err(error) = self.store.save_state_clearing_chat(&snapshot, chat_id) {
+            tracing::error!(%error, %chat_id, "clearing chat state");
+        }
+        if upload {
+            self.push_chat_op(&ChatBlob::Clear { chat_id: chat_id.to_string() });
+        }
+        self.emit(Event::ChatCleared { chat_id: chat_id.to_string() });
+        if unread_changed {
+            self.emit(self.roster_summary());
+        }
+        if had_usage {
+            self.emit_usage(chat_id);
+        }
+        Ok(())
+    }
+
     pub fn update_chat_meta(&self, chat_id: &str, update: impl FnOnce(&mut ChatMeta)) -> anyhow::Result<()> {
         {
             let mut state = self.state.lock().unwrap();
@@ -1967,8 +2033,14 @@ impl App {
         }
     }
 
-    pub fn remove_message(&self, chat_id: &str, message_id: &str, upload: bool) {
+    pub fn remove_message(&self, chat_id: &str, message_id: &str, upload: bool) -> bool {
         let _order = self.message_order.lock().unwrap();
+        let previous_id = self
+            .store
+            .previous_message_id(chat_id, message_id)
+            .map_err(|error| tracing::error!(%error, %chat_id, %message_id, "finding previous message for compaction"))
+            .ok()
+            .flatten();
         let removed = match self.store.remove(chat_id, message_id) {
             Ok(removed) => removed,
             Err(error) => {
@@ -1977,11 +2049,37 @@ impl App {
             }
         };
         if removed {
+            let compaction_changed = {
+                let mut state = self.state.lock().unwrap();
+                if let Some(chat) = state.chats.iter_mut().find(|c| c.meta.id == chat_id) {
+                    let mut changed = false;
+                    chat.compactions.retain_mut(|compaction| {
+                        if compaction.after_message_id == message_id {
+                            changed = true;
+                            if let Some(ref prev) = previous_id {
+                                compaction.after_message_id = prev.clone();
+                                true
+                            } else {
+                                false
+                            }
+                        } else {
+                            true
+                        }
+                    });
+                    changed
+                } else {
+                    false
+                }
+            };
+            if compaction_changed {
+                self.save_state();
+            }
             self.emit(Event::MessageRemoved { chat_id: chat_id.to_string(), message_id: message_id.to_string() });
             if upload {
                 self.push_chat_op(&ChatBlob::Remove { chat_id: chat_id.to_string(), message_id: message_id.to_string() });
             }
         }
+        removed
     }
 
     pub fn message(&self, chat_id: &str, message_id: &str) -> Option<Message> {
@@ -2923,5 +3021,112 @@ mod tests {
 
         assert_eq!(read_mark_at(&messages, 0), messages.len());
         assert_eq!(read_mark_at(&messages, 9), 0);
+    }
+
+    #[test]
+    fn clear_chat_removes_messages_and_compactions_while_keeping_chat_and_non_chat_outbox() {
+        let scratch = scratch_app();
+        let app = &scratch.0;
+        crate::identity::create(app, Some("Workbench".into())).unwrap();
+        let mut dm = chat("dm-b1", "dm", &["b1"], Some("b1"));
+        dm.unread_count = 2;
+        dm.usage = Some(ChatUsage {
+            context_tokens: 12_000,
+            context_estimated: true,
+            context_window: 200_000,
+            cost_usd: 0.42,
+            turns: 3,
+            ..Default::default()
+        });
+        dm.compactions.push(Compaction {
+            bot_id: "b1".into(),
+            summary: "old summary".into(),
+            after_message_id: "m1".into(),
+            tokens_before: 10_000,
+            created_at: 1.0,
+        });
+        app.state.lock().unwrap().chats.push(dm);
+
+        let mut m1 = Message::new("dm-b1", Author::You, Body::text("first"));
+        m1.id = "m1".into();
+        let mut m2 = Message::new("dm-b1", Author::Bot { bot_id: "b1".into() }, Body::text("second"));
+        m2.id = "m2".into();
+        app.upsert_message(m1, true);
+        app.upsert_message(m2, true);
+        app.store.set_history_before("dm-b1", Some(42)).unwrap();
+        // A playbook blob sharing the chat's relay group must survive clearing the transcript.
+        app.push_slot_blob(
+            crate::playbooks::BLOB_KIND,
+            Slot::latest("pb-1"),
+            Some(crate::model::relay_name("dm-b1")),
+            vec![1, 2, 3],
+        );
+
+        let mut events = app.events.subscribe();
+        app.clear_chat("dm-b1", true).unwrap();
+
+        assert!(app.messages("dm-b1").is_empty());
+        assert!(!app.history_is_partial("dm-b1"));
+        let stored_chat = app.chat("dm-b1").expect("chat metadata stays");
+        assert_eq!(stored_chat.unread_count, 0);
+        assert!(stored_chat.compactions.is_empty());
+        let usage = stored_chat.usage.expect("cumulative spend stays");
+        assert_eq!(usage.context_tokens, 0);
+        assert!(!usage.context_estimated);
+        assert_eq!(usage.turns, 3);
+
+        let outbox = app.store.outbox().unwrap();
+        assert!(outbox.iter().any(|item| item.kind == crate::playbooks::BLOB_KIND));
+        let chat_ops: Vec<_> = outbox.iter().filter(|item| item.kind == "chat" && item.group.as_deref() == Some("dm-b1")).collect();
+        assert_eq!(chat_ops.len(), 1);
+        assert_eq!(chat_ops[0].slot.as_ref().map(|slot| slot.name.as_str()), Some("clear-dm-b1"));
+
+        let mut saw_cleared = false;
+        while let Ok(event) = events.try_recv() {
+            if matches!(event, Event::ChatCleared { ref chat_id } if chat_id == "dm-b1") {
+                saw_cleared = true;
+            }
+        }
+        assert!(saw_cleared);
+    }
+
+    #[test]
+    fn remove_message_adjusts_compaction_cursor_and_uploads_removal() {
+        let scratch = scratch_app();
+        let app = &scratch.0;
+        crate::identity::create(app, Some("Workbench".into())).unwrap();
+        let mut dm = chat("dm-b1", "dm", &["b1"], Some("b1"));
+        dm.compactions.push(Compaction {
+            bot_id: "b1".into(),
+            summary: "summary".into(),
+            after_message_id: "m2".into(),
+            tokens_before: 5_000,
+            created_at: 1.0,
+        });
+        app.state.lock().unwrap().chats.push(dm);
+
+        let mut m1 = Message::new("dm-b1", Author::You, Body::text("one"));
+        m1.id = "m1".into();
+        m1.created_at = 1.0;
+        let mut m2 = Message::new("dm-b1", Author::Bot { bot_id: "b1".into() }, Body::text("two"));
+        m2.id = "m2".into();
+        m2.created_at = 2.0;
+        let mut m3 = Message::new("dm-b1", Author::You, Body::text("three"));
+        m3.id = "m3".into();
+        m3.created_at = 3.0;
+        app.upsert_message(m1, false);
+        app.upsert_message(m2, false);
+        app.upsert_message(m3, false);
+
+        assert!(app.remove_message("dm-b1", "m2", true));
+        let ids: Vec<String> = app.messages("dm-b1").into_iter().map(|m| m.id).collect();
+        assert_eq!(ids, vec!["m1", "m3"]);
+        let compactions = app.chat("dm-b1").unwrap().compactions;
+        assert_eq!(compactions.len(), 1);
+        assert_eq!(compactions[0].after_message_id, "m1");
+
+        // Removing the remaining cursor message drops the compaction cleanly.
+        assert!(app.remove_message("dm-b1", "m1", true));
+        assert!(app.chat("dm-b1").unwrap().compactions.is_empty());
     }
 }

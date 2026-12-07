@@ -773,6 +773,9 @@ export default function ChatScreen() {
   /// The message the draft answers, from a swipe on its bubble; another chat starts without one.
   const [replying, setReplying] = useState<{ messageID: string; name: string; text: string } | null>(null);
   useEffect(() => setReplying(null), [id]);
+  useEffect(() => {
+    if (replying && !chat?.messages.some((m) => m.id === replying.messageID)) setReplying(null);
+  }, [chat?.messages, replying]);
   const startReply = useCallback(
     (message: Message) => {
       if (message.body.kind !== "text") return;
@@ -780,6 +783,15 @@ export default function ChatScreen() {
       setReplying({ messageID: message.id, name: quoteAuthorName(message.author, bots), text: words });
     },
     [bots],
+  );
+  const confirmDeleteMessage = useCallback(
+    (messageId: string) => {
+      alert(t("Delete this message?"), t("This message is removed from every paired Device."), [
+        { text: t("Cancel"), style: "cancel" },
+        { text: t("Delete"), style: "destructive", onPress: () => engine.deleteMessage(id, messageId) },
+      ]);
+    },
+    [id],
   );
   const cancelReply = useCallback(() => setReplying(null), []);
   // Stable while the reply target is, so the memoized composer skips the renders a streaming
@@ -878,6 +890,7 @@ export default function ChatScreen() {
               bots={bots}
               isGroup={speakers}
               onReply={startReply}
+              onDelete={confirmDeleteMessage}
               onQuotePress={revealQuoted}
               flashing={flashId === item.message.id}
             />
@@ -885,7 +898,7 @@ export default function ChatScreen() {
         case "marker":
           return <MarkerRow row={item} onPress={openMarker} />;
         case "notice":
-          return <NoticeRow row={item} />;
+          return <NoticeRow row={item} onDelete={confirmDeleteMessage} />;
         case "permission":
           return (
             <PermissionRow

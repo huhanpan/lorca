@@ -171,6 +171,55 @@ const (
 	textNotice  = 11.5
 )
 
+type fontSizePreset struct {
+	value string
+	scale float32
+}
+
+// fontSizePresets are the user's text size choices, from smallest to largest.
+var fontSizePresets = []fontSizePreset{
+	{value: "small", scale: 0.9},
+	{value: "", scale: 1},
+	{value: "large", scale: 1.15},
+	{value: "extraLarge", scale: 1.3},
+}
+
+// normalizeFontSize maps any unknown preference value back to the default ("").
+func normalizeFontSize(value string) string {
+	for _, preset := range fontSizePresets {
+		if preset.value == value {
+			return value
+		}
+	}
+	return ""
+}
+
+// fontSizeScale returns the multiplier for a FontSize preference value.
+func fontSizeScale(value string) float32 {
+	for _, preset := range fontSizePresets {
+		if preset.value == value {
+			return preset.scale
+		}
+	}
+	return 1
+}
+
+// stepFontSize moves one step smaller (-1) or larger (+1) through fontSizePresets.
+func stepFontSize(current string, delta int) (string, bool) {
+	current = normalizeFontSize(current)
+	for i, preset := range fontSizePresets {
+		if preset.value != current {
+			continue
+		}
+		next := i + delta
+		if next < 0 || next >= len(fontSizePresets) {
+			return current, false
+		}
+		return fontSizePresets[next].value, true
+	}
+	return current, false
+}
+
 // monoFont is the system's monospaced family.
 const monoFont = "monospace"
 
@@ -286,10 +335,25 @@ func applyTheme(c *ui.Context) {
 	c.SetTheme(&t)
 }
 
-// scaleOf is the desktop's text size, which the default theme's font size carries.
+// scaleOf is the desktop's text size multiplied by the user's Font Size setting.
 func scaleOf(c *ui.Context) float32 {
+	scale := prefs.fontScale()
 	if s := c.Preferences().TextScale; s > 0 {
-		return s
+		scale *= s
 	}
-	return 1
+	return scale
+}
+
+// fontSize scales a base DIP text size or line height by the active text scale.
+func fontSize(c *ui.Context, base float32) float32 {
+	return base * scaleOf(c)
+}
+
+// scaledUp grows a base DIP height when text is scaled larger than 1x, keeping the base size when
+// text is smaller so click targets stay comfortable.
+func scaledUp(c *ui.Context, base float32) float32 {
+	if s := scaleOf(c); s > 1 {
+		return float32(math.Round(float64(base * s)))
+	}
+	return base
 }

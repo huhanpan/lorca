@@ -443,7 +443,7 @@ func (s *playbookSheet) filesView(c *ui.Context, folder string) {
 					row := listRow(c.Key(file.key), selected, file.name)
 					row.Children(func() {
 						if !selected {
-							ui.Text(c, file.name).Font(monoFont).FontSize(12).SingleLine()
+							ui.Text(c, file.name).Font(monoFont).FontSize(fontSize(c, 12)).SingleLine()
 							return
 						}
 						field := textField(c.Key("file-name"), &file.name, fieldOptions{Mono: true, Plain: true, Label: L("Name")}).Padding(0).MinHeight(16).TextColor(p.SelectionText).Grow(1)
@@ -497,7 +497,7 @@ func (s *playbookSheet) filesView(c *ui.Context, folder string) {
 				empty = L("No scripts")
 			}
 			ui.Column(c).Grow(1).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, empty).FontSize(12).TextColor(p.Label3)
+				ui.Text(c, empty).FontSize(fontSize(c, 12)).TextColor(p.Label3)
 			})
 			return
 		}
@@ -568,8 +568,8 @@ func (s *playbookSheet) historyView(c *ui.Context) {
 				row := listRow(c.Key(step.ID), selected, what(step)).MinHeight(38)
 				row.Children(func() {
 					ui.Column(c).Gap(1).MinWidth(0).Children(func() {
-						ui.Text(c, what(step)).FontSize(12.5).FontWeight(500).SingleLine()
-						detail := ui.Text(c, when).FontSize(textCaption).SingleLine()
+						ui.Text(c, what(step)).FontSize(fontSize(c, 12.5)).FontWeight(500).SingleLine()
+						detail := ui.Text(c, when).FontSize(fontSize(c, textCaption)).SingleLine()
 						if !selected {
 							detail.TextColor(p.Label2)
 						}
@@ -582,7 +582,7 @@ func (s *playbookSheet) historyView(c *ui.Context) {
 		})
 		if s.step >= len(steps) || steps[s.step].Content == nil {
 			ui.Column(c).Grow(1).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, L("Deleted")).FontSize(12).TextColor(p.Label3)
+				ui.Text(c, L("Deleted")).FontSize(fontSize(c, 12)).TextColor(p.Label3)
 			})
 			return
 		}
@@ -687,9 +687,9 @@ func pickerMessageRow(c *ui.Context, k *card, author, text string, selected, ena
 		ui.Row(c).TextColor(tint).Children(func() { symbol(c, check, 16, 1.8) })
 		ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(2).Children(func() {
 			if author != "" {
-				ui.Text(c, author).FontSize(12).FontWeight(600).SingleLine()
+				ui.Text(c, author).FontSize(fontSize(c, 12)).FontWeight(600).SingleLine()
 			}
-			body := ui.Text(c, preview).FontSize(12).MaxLines(2)
+			body := ui.Text(c, preview).FontSize(fontSize(c, 12)).MaxLines(2)
 			if author != "" {
 				body.TextColor(p.Label2)
 			}
@@ -712,7 +712,7 @@ func (s *playbookCapture) view(c *ui.Context, sh *sheet) {
 	if s.busy {
 		leading = func() {
 			spinner(c, 14)
-			caption(c, L("Writing a draft…")).FontSize(12)
+			caption(c, L("Writing a draft…")).FontSize(fontSize(c, 12))
 		}
 	}
 	result := sheetFrame(c, sheetOptions{Title: title, Subtitle: subtitle, Width: 480, Confirm: L("Continue"), ConfirmDisabled: s.busy || !s.enough(), Leading: leading}, func() {

@@ -234,7 +234,7 @@ func (m *mainWindow) composerView(c *ui.Context, chat *model.Chat, members []*mo
 			if responding {
 				width -= 32
 			}
-			if w, _ := c.MeasureText(0, ui.Span{Text: s.draft, Size: textMessage}); width > 0 && w > width {
+			if w, _ := c.MeasureText(0, ui.Span{Text: s.draft, Size: fontSize(c, textMessage)}); width > 0 && w > width {
 				expanded = true
 			}
 		}
@@ -257,7 +257,7 @@ func (m *mainWindow) composerView(c *ui.Context, chat *model.Chat, members []*mo
 		field.Children(func() {
 			if s.reply != nil {
 				reply := s.reply
-				ui.Row(c.Key("reply")).ColumnSpan(-1).RowStart(row).Gap(6).MinWidth(0).Padding(0, 4, 2, 6).FontSize(12).TextColor(p.Label2).Children(func() {
+				ui.Row(c.Key("reply")).ColumnSpan(-1).RowStart(row).Gap(6).MinWidth(0).Padding(0, 4, 2, 6).FontSize(fontSize(c, 12)).TextColor(p.Label2).Children(func() {
 					symbol(c, "arrowshape.turn.up.left.fill", 13, 2.4)
 					ui.RichText(c, ui.Span{Text: L("Replying to %@", reply.name), Weight: 600, Color: p.Label}, ui.Span{Text: " " + reply.text}).Grow(1).Shrink(1).MinWidth(0).SingleLine()
 					cancel := ui.ButtonBase(c).TextColor(p.Label3).Label(L("Cancel reply")).Tooltip(L("Cancel reply")).Cursor(ui.CursorPointer)
@@ -283,11 +283,11 @@ func (m *mainWindow) composerView(c *ui.Context, chat *model.Chat, members []*mo
 									}
 								})
 							} else {
-								ui.Row(c).Gap(8).Width(176).Height(56).Padding(0, 10).Radius(10).Background(p.ComposerControl).Children(func() {
+								ui.Row(c).Gap(8).Width(176).MinHeight(scaledUp(c, 56)).Padding(6, 10).Radius(10).Background(p.ComposerControl).Children(func() {
 									symbol(c, "doc.fill", 18, 1.8)
-									ui.Column(c).MinWidth(0).Shrink(1).FontSize(12).Children(func() {
+									ui.Column(c).MinWidth(0).Shrink(1).FontSize(fontSize(c, 12)).Children(func() {
 										ui.Text(c, item.Attachment.Name).SingleLine()
-										ui.Text(c, model.SizeText(item.Attachment.Size)).FontSize(11).TextColor(p.Label2)
+										ui.Text(c, model.SizeText(item.Attachment.Size)).FontSize(fontSize(c, 11)).TextColor(p.Label2)
 									})
 								})
 							}
@@ -332,7 +332,7 @@ func (m *mainWindow) composerView(c *ui.Context, chat *model.Chat, members []*mo
 				if s.reply != nil {
 					placeholder = L("Reply…")
 				}
-				input := ui.TextAreaBase(c, &s.draft).Lines(1, composerMaxLines).Padding(4, 0).FontSize(textMessage).FixedLineHeight(19).
+				input := ui.TextAreaBase(c, &s.draft).Lines(1, composerMaxLines).Padding(4, 0).FontSize(fontSize(c, textMessage)).FixedLineHeight(fontSize(c, 19)).
 					TextColor(p.Label).Placeholder(placeholder).Label(placeholder).FocusRing(false)
 				// Mentions read as addressed, not as typed punctuation: in the bot's color, bold.
 				for _, mention := range mentionRuns(runes, mentionable) {
@@ -454,12 +454,13 @@ func (m *mainWindow) composerView(c *ui.Context, chat *model.Chat, members []*mo
 func (m *mainWindow) mentionPanel(c *ui.Context, field ui.Element, bots []*model.Bot, s *composerState, pick func(*model.Bot)) {
 	p := colors(c)
 	ui.Overlay(c, func() {
-		height := float32(min(len(bots), mentionRows)*mentionRowHeight + 10)
+		rowH := scaledUp(c, mentionRowHeight)
+		height := float32(min(len(bots), mentionRows))*rowH + 10
 		panel := ui.Scroll(c).Width(268).Height(height).Padding(5).Radius(10).Background(p.Popover).Shadow(0, 10, 40, 0, p.Shadow).Border(0.5, p.ShadowEdge).
 			AttachTo(field, ui.AnchorTopLeft, ui.AnchorBottomLeft).Margin(0, 0, 8, 40)
 		panel.Children(func() {
 			for i, bot := range bots {
-				row := ui.Row(c.Key(bot.ID)).Height(mentionRowHeight).Gap(8).Padding(0, 8).Radius(7).Cursor(ui.CursorPointer)
+				row := ui.Row(c.Key(bot.ID)).Height(rowH).Gap(8).Padding(0, 8).Radius(7).Cursor(ui.CursorPointer)
 				highlighted := i == s.mentionIndex
 				if row.Hovered() {
 					s.mentionIndex, highlighted = i, true
@@ -475,8 +476,8 @@ func (m *mainWindow) mentionPanel(c *ui.Context, field ui.Element, bots []*model
 				row.Children(func() {
 					avatar(c, botAvatar(bot), 22, false)
 					ui.Column(c).MinWidth(0).Shrink(1).Children(func() {
-						ui.Text(c, bot.Name).FontSize(13).FontWeight(500).SingleLine()
-						d := ui.Text(c, detail).FontSize(11).TextColor(p.Label2).SingleLine()
+						ui.Text(c, bot.Name).FontSize(fontSize(c, 13)).FontWeight(500).SingleLine()
+						d := ui.Text(c, detail).FontSize(fontSize(c, 11)).TextColor(p.Label2).SingleLine()
 						if highlighted {
 							d.TextColor(ui.RGBA(255, 255, 255, 0.8))
 						}

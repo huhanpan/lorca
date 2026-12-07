@@ -6,7 +6,7 @@
 // and a coding agent's start and the messages sent to it.
 
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { Linking, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Linking, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Pressable } from "./Pressable";
 import * as Clipboard from "expo-clipboard";
 import { haptic } from "./haptics";
@@ -238,51 +238,83 @@ function keyOf(author: Author): string {
 /// How far from the screen's left edge a drag stays the system's back gesture.
 const BACK_EDGE = 28;
 
-/// Swipe to reply, as in Messages and Google Messages: the bubble, dragged to the right, takes its
-/// row along with a reply arrow fading in behind it; let go past `REPLY_SWIPE` and the draft
-/// answers it. Only a drag that starts on the bubble, away from the left edge, is a reply: one
-/// anywhere else stays the system's back gesture (iOS 26 takes it from the whole content), as does
-/// a leftward one, and vertical ones stay with the transcript. The drag runs on the UI thread, so
-/// the bubble follows the finger while JS is busy with a streaming reply.
-function useSwipeToReply(onReply?: () => void) {
+/// Swipe right to reply and swipe left to delete, on the UI thread so the bubble follows the finger
+/// while JS is busy with a streaming reply. A drag starting at the screen's left edge stays the
+/// system's back gesture; one starting at the right edge stays Android's predictive back gesture.
+function useSwipeActions(windowWidth: number, onReply?: () => void, onDelete?: () => void) {
   const offset = useSharedValue(0);
-  const armed = useSharedValue(false);
+  const armed = useSharedValue<0 | 1 | -1>(0);
+  const startEdge = useSharedValue<0 | 1 | -1>(0);
   const pan = useMemo(() => {
     const reply = () => onReply?.();
+    const remove = () => onDelete?.();
     const tick = haptic.threshold;
-    return Gesture.Pan()
-      .enabled(!!onReply)
-      .activeOffsetX(14)
-      .failOffsetX(-10)
+    const canReply = !!onReply;
+    const canDelete = !!onDelete;
+    let gesture = Gesture.Pan()
+      .enabled(canReply || canDelete)
       .failOffsetY([-10, 10])
       .onTouchesDown((event, manager) => {
-        if ((event.allTouches[0]?.absoluteX ?? 0) < BACK_EDGE) manager.fail();
+        const x = event.allTouches[0]?.absoluteX ?? 0;
+        if (x < BACK_EDGE) {
+          startEdge.value = 1;
+          if (!canDelete) manager.fail();
+        } else if (x > windowWidth - BACK_EDGE) {
+          startEdge.value = -1;
+          if (!canReply) manager.fail();
+        } else {
+          startEdge.value = 0;
+        }
       })
       .onUpdate((event) => {
-        offset.value = Math.max(0, Math.min(REPLY_SWIPE * 1.4, event.translationX));
-        const past = offset.value >= REPLY_SWIPE;
-        if (past !== armed.value) {
-          armed.value = past;
-          if (past) runOnJS(tick)();
+        const dx = event.translationX;
+        if (dx > 0 && canReply && startEdge.value !== 1) {
+          offset.value = Math.min(REPLY_SWIPE * 1.4, dx);
+          const next = offset.value >= REPLY_SWIPE ? 1 : 0;
+          if (next !== armed.value) {
+            armed.value = next;
+            if (next !== 0) runOnJS(tick)();
+          }
+        } else if (dx < 0 && canDelete && startEdge.value !== -1) {
+          offset.value = Math.max(-REPLY_SWIPE * 1.4, dx);
+          const next = offset.value <= -REPLY_SWIPE ? -1 : 0;
+          if (next !== armed.value) {
+            armed.value = next;
+            if (next !== 0) runOnJS(tick)();
+          }
+        } else {
+          offset.value = 0;
+          armed.value = 0;
         }
       })
       .onEnd(() => {
-        if (armed.value) runOnJS(reply)();
+        if (armed.value === 1) runOnJS(reply)();
+        else if (armed.value === -1) runOnJS(remove)();
       })
       .onFinalize(() => {
-        armed.value = false;
+        armed.value = 0;
+        startEdge.value = 0;
         offset.value = withSpring(0, { damping: 22, stiffness: 260 });
       });
-  }, [onReply, offset, armed]);
+    if (canReply && canDelete) gesture = gesture.activeOffsetX([-14, 14]);
+    else if (canReply) gesture = gesture.activeOffsetX(14).failOffsetX(-10);
+    else if (canDelete) gesture = gesture.activeOffsetX(-14).failOffsetX(10);
+    return gesture;
+  }, [windowWidth, onReply, onDelete, offset, armed, startEdge]);
   const follow = useAnimatedStyle(() => ({ transform: [{ translateX: offset.value }] }));
   const arrow = useAnimatedStyle(() => {
-    const progress = Math.min(1, offset.value / REPLY_SWIPE);
+    const progress = Math.max(0, Math.min(1, offset.value / REPLY_SWIPE));
     return { opacity: progress, transform: [{ scale: 0.6 + 0.4 * progress }] };
   });
-  return { pan, follow, arrow };
+  const trash = useAnimatedStyle(() => {
+    const progress = Math.max(0, Math.min(1, -offset.value / REPLY_SWIPE));
+    return { opacity: progress, transform: [{ scale: 0.6 + 0.4 * progress }] };
+  });
+  return { pan, follow, arrow, trash };
 }
 
-/// `onReply` makes the draft a reply to this message (a swipe to the left), when it can be quoted;
+/// `onReply` makes the draft a reply to this message (a swipe to the right), when it can be quoted;
+/// `onDelete` asks to remove this message (a swipe to the left), once it is not streaming;
 /// `onQuotePress` brings the message a reply answers into view; `flashing` pulses the bubble once
 /// it is there. Rows are built anew on every change to the chat, but their messages keep their
 /// identity until they change, so a bubble renders again only when its own message or place
@@ -292,6 +324,7 @@ export const MessageRow = memo(function MessageRow({
   bots,
   isGroup,
   onReply,
+  onDelete,
   onQuotePress,
   flashing,
 }: {
@@ -299,14 +332,17 @@ export const MessageRow = memo(function MessageRow({
   bots: Map<string, Bot>;
   isGroup: boolean;
   onReply?: (message: Message) => void;
+  onDelete?: (messageId: string) => void;
   onQuotePress?: (messageID: string) => void;
   flashing?: boolean;
 }) {
   const held = row.message.queued === true;
   const reply = useMemo(() => (onReply && canBeQuoted(row.message) ? () => onReply(row.message) : undefined), [onReply, row.message]);
+  const remove = useMemo(() => (onDelete && row.message.state.kind !== "streaming" ? () => onDelete(row.message.id) : undefined), [onDelete, row.message]);
   useLanguage();
   const p = usePalette();
   const paneWidth = usePaneWidth();
+  const { width: windowWidth } = useWindowDimensions();
   const { message, groupStart, groupEnd, showsName, stackAbove, stackBelow } = row;
   const quote = message.body.kind === "text" ? message.body.reply_to : undefined;
   const pulse = useSharedValue(1);
@@ -329,11 +365,14 @@ export const MessageRow = memo(function MessageRow({
   const columnWidth = Math.min(Math.floor(paneWidth * 0.8), BUBBLE_COLUMN_MAX);
   const attachmentWidth = columnWidth - 26 - (showsAvatar ? AVATAR + GUTTER : 0);
   const quoteName = quote ? quoteAuthorName(quote.author, bots) : "";
-  const swipe = useSwipeToReply(reply);
+  const swipe = useSwipeActions(windowWidth, reply, remove);
   return (
     <View>
     <Animated.View style={[styles.replyArrow, swipe.arrow]} pointerEvents="none">
       <Symbol name="arrowshape.turn.up.left.fill" size={16} color={p.secondaryLabel} />
+    </Animated.View>
+    <Animated.View style={[styles.deleteAction, swipe.trash]} pointerEvents="none">
+      <Symbol name="trash" size={16} color={p.red} />
     </Animated.View>
     <Animated.View style={swipe.follow}>
     <View style={[styles.messageRow, { paddingTop: stackAbove ? 0 : groupStart ? 14 : 3 }, isYou ? styles.messageRowYou : styles.messageRowBot]}>
@@ -410,6 +449,7 @@ export const MessageRow = memo(function MessageRow({
   a.bots === b.bots &&
   a.isGroup === b.isGroup &&
   a.onReply === b.onReply &&
+  a.onDelete === b.onDelete &&
   a.onQuotePress === b.onQuotePress &&
   a.flashing === b.flashing,
 );
@@ -443,14 +483,18 @@ export const MarkerRow = memo(function MarkerRow({ row, onPress }: { row: Extrac
   );
 });
 
-export const NoticeRow = memo(function NoticeRow({ row }: { row: Extract<Row, { type: "notice" }> }) {
+export const NoticeRow = memo(function NoticeRow({ row, onDelete }: { row: Extract<Row, { type: "notice" }>; onDelete?: (messageId: string) => void }) {
   const p = usePalette();
   return (
     <View style={[styles.centered, { paddingTop: row.groupStart ? 14 : 6 }]}>
-      <View style={[styles.notice, { backgroundColor: p.fill }]}>
+      <Pressable
+        onLongPress={onDelete ? () => { haptic.longPress(); onDelete(row.key); } : undefined}
+        disabled={!onDelete}
+        style={[styles.notice, { backgroundColor: p.fill }]}
+      >
         <Symbol name="info.circle.fill" size={NOTICE_ICON} color={p.secondaryLabel} style={styles.noticeIcon} />
         <Text style={[styles.noticeText, { color: p.secondaryLabel }]}>{row.text}</Text>
-      </View>
+      </Pressable>
     </View>
   );
 });
@@ -1009,6 +1053,7 @@ const styles = StyleSheet.create({
   quoteText: { flexShrink: 1, fontSize: 12 },
   quoteName: { fontWeight: "600" },
   replyArrow: { position: "absolute", left: 18, top: 0, bottom: 0, justifyContent: "center" },
+  deleteAction: { position: "absolute", right: 18, top: 0, bottom: 0, justifyContent: "center" },
   // Held for the bot's next step: the bubble waits, dimmed, over Send now.
   held: { opacity: 0.55 },
   sendNow: { alignSelf: "flex-end", marginTop: 4, marginRight: 6 },

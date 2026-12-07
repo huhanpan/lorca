@@ -485,7 +485,7 @@ func (s *pluginSheet) setupSection(c *ui.Context) {
 			}
 			r := k.row(ui.Row(c.Key(variable.Name)).Gap(10).MinHeight(34).Padding(4, 10, 4, 12).MinWidth(0).Label(variable.Name))
 			r.Children(func() {
-				ui.Text(c, key).Grow(1).Shrink(1).MinWidth(0).Font(monoFont).FontSize(11).TextColor(p.Label2).SingleLine()
+				ui.Text(c, key).Grow(1).Shrink(1).MinWidth(0).Font(monoFont).FontSize(fontSize(c, 11)).TextColor(p.Label2).SingleLine()
 				placeholder := ""
 				switch {
 				case variable.Secret && variable.IsSet:
@@ -495,7 +495,7 @@ func (s *pluginSheet) setupSection(c *ui.Context) {
 				}
 				value := s.value(variable)
 				field := textField(c, &value, fieldOptions{Placeholder: placeholder, Secure: variable.Secret, Mono: true, Label: variable.Name}).
-					Width(230).Shrink(0).MinHeight(22).Padding(2, 7).FontSize(11)
+					Width(230).Shrink(0).MinHeight(22).Padding(2, 7).FontSize(fontSize(c, 11))
 				if variable.Description != "" {
 					field.Tooltip(variable.Description)
 				}

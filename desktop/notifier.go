@@ -159,6 +159,8 @@ func (n *notifier) storeChanged(event model.Event) {
 		n.attentionChanged(event.ChatID, event.MessageID)
 	case model.EventMessageRemoved:
 		n.clearPermission(event.MessageID)
+	case model.EventChatCleared:
+		n.rememberPermissions()
 	case model.EventTurnFinished:
 		n.turnFinished(event.ChatID, event.BotID, event.StartedAt)
 	}

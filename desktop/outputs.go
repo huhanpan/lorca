@@ -38,7 +38,7 @@ func (m *mainWindow) inspectorOutputs(c *ui.Context, chat *model.Chat) {
 		accessory = func() {
 			// On the rows' trailing text edge, as a row's state is.
 			b := ui.ButtonBase(c.Key("outputs-all")).Margin(0, 12, 0, 0).Label(L("View all")).Cursor(ui.CursorPointer)
-			b.Children(func() { ui.Text(c, L("View all")).FontSize(11).TextColor(colors(c).Label2) })
+			b.Children(func() { ui.Text(c, L("View all")).FontSize(fontSize(c, 11)).TextColor(colors(c).Label2) })
 			if b.Clicked() {
 				m.presentAllOutputs(chat.ID)
 			}
@@ -270,7 +270,7 @@ func (o *outputSheet) view(c *ui.Context, s *sheet) {
 				}
 				keyValueRow(c, k, L("Result"), check.StatusText(), false, tint)
 				k.row(rowBox(c).Label(check.Summary)).Children(func() {
-					ui.Text(c, check.Summary).FontSize(textCaption + 1).Grow(1).Shrink(1).MinWidth(0).Selectable()
+					ui.Text(c, check.Summary).FontSize(fontSize(c, textCaption + 1)).Grow(1).Shrink(1).MinWidth(0).Selectable()
 				})
 				if check.Command != "" {
 					keyValueRow(c, k, L("Command"), check.Command, true, nil)
@@ -322,9 +322,9 @@ func (o *outputSheet) previewBox(c *ui.Context, attachment model.Attachment, mes
 	box.Children(func() {
 		placeholder := func(text, detail string) {
 			ui.Column(c).Gap(4).Padding(0, 24).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, text).FontSize(13).TextColor(p.Label2).TextAlign(ui.Center)
+				ui.Text(c, text).FontSize(fontSize(c, 13)).TextColor(p.Label2).TextAlign(ui.Center)
 				if detail != "" {
-					ui.Text(c, detail).FontSize(11).TextColor(p.Label3).TextAlign(ui.Center)
+					ui.Text(c, detail).FontSize(fontSize(c, 11)).TextColor(p.Label3).TextAlign(ui.Center)
 				}
 			})
 		}
@@ -342,13 +342,13 @@ func (o *outputSheet) previewBox(c *ui.Context, attachment model.Attachment, mes
 			ui.Image(c, preview.bitmap).Width(440).MaxWidthPercent(100).Height(240).Fit(ui.Contain)
 		case preview.text != "":
 			ui.Scroll(c).FillWidth().Grow(1).MinHeight(0).Background(p.Code).Padding(8, 10).Children(func() {
-				ui.Text(c, preview.text).Font(monoFont).FontSize(11.5).LineHeight(1.45).Selectable()
+				ui.Text(c, preview.text).Font(monoFont).FontSize(fontSize(c, 11.5)).LineHeight(1.45).Selectable()
 			})
 		case !preview.loading:
 			ui.Column(c).Gap(6).AlignItems(ui.Center).TextColor(p.Label2).Children(func() {
 				symbol(c, "doc", 40, 1.2)
-				ui.Text(c, attachment.Name).FontSize(13).FontWeight(500).TextColor(p.Label)
-				ui.Text(c, model.SizeText(attachment.Size)).FontSize(11).TextColor(p.Label2)
+				ui.Text(c, attachment.Name).FontSize(fontSize(c, 13)).FontWeight(500).TextColor(p.Label)
+				ui.Text(c, model.SizeText(attachment.Size)).FontSize(fontSize(c, 11)).TextColor(p.Label2)
 			})
 		}
 	})

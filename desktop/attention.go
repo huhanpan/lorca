@@ -74,8 +74,9 @@ func (m *mainWindow) attentionButton(c *ui.Context) {
 	holder.Children(func() {
 		button = hoverButton(c, hoverButtonOptions{Symbol: "tray.full", Tooltip: L("Attention (%@)", shortcutText("CmdOrCtrl+Shift+A")), Label: L("Attention (%d)", count), Active: s.open})
 		if count > 0 {
-			ui.Row(c).Absolute().Top(-2).Right(-4).MinWidth(15).Height(15).Padding(0, 4).Radius(8).Justify(ui.Center).Background(p.Red).PassThrough().Children(func() {
-				ui.Text(c, fmt.Sprint(count)).FontSize(10).FontWeight(600).TextColor(p.White).FontFeatures("tnum")
+			badgeH := scaledUp(c, 15)
+			ui.Row(c).Absolute().Top(-2).Right(-4).MinWidth(badgeH).Height(badgeH).Padding(0, 4).Radius(badgeH/2).Justify(ui.Center).Background(p.Red).PassThrough().Children(func() {
+				ui.Text(c, fmt.Sprint(count)).FontSize(fontSize(c, 10)).FontWeight(600).TextColor(p.White).FontFeatures("tnum")
 			})
 		}
 	})
@@ -192,13 +193,13 @@ func (m *mainWindow) attentionList(c *ui.Context) {
 	p := colors(c)
 	attention := store.Attention
 	ui.Row(c).Height(40).Padding(2, 8, 0, 16).Children(func() {
-		ui.Text(c, L("Attention")).FontSize(13).FontWeight(600)
+		ui.Text(c, L("Attention")).FontSize(fontSize(c, 13)).FontWeight(600)
 		ui.Spacer(c)
 		hoverButton(c.Key("attention-options"), hoverButtonOptions{Symbol: "ellipsis.circle", Tooltip: L("Options")}).Menu(m.attentionOptions)
 	})
 	if len(attention.Items) == 0 && len(attention.Briefs) == 0 {
 		ui.Row(c).Height(52).Justify(ui.Center).Padding(0, 0, 8, 0).Children(func() {
-			ui.Text(c, L("Nothing needs your attention")).FontSize(12.5).TextColor(p.Label2)
+			ui.Text(c, L("Nothing needs your attention")).FontSize(fontSize(c, 12.5)).TextColor(p.Label2)
 		})
 		return
 	}
@@ -274,14 +275,14 @@ func (m *mainWindow) attentionBrief(c *ui.Context, brief model.AttentionBrief) u
 		ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(8).Children(func() {
 			ui.Row(c).Gap(6).Children(func() {
 				avatar(c, botAvatarOrSystem(bot), 18, false)
-				ui.Text(c, name).Grow(1).Shrink(1).MinWidth(0).FontSize(12.5).FontWeight(600).SingleLine()
-				ui.Text(c, model.Stamp(time.Unix(int64(brief.UpdatedAt), 0))).FontSize(11).TextColor(p.Label2)
+				ui.Text(c, name).Grow(1).Shrink(1).MinWidth(0).FontSize(fontSize(c, 12.5)).FontWeight(600).SingleLine()
+				ui.Text(c, model.Stamp(time.Unix(int64(brief.UpdatedAt), 0))).FontSize(fontSize(c, 11)).TextColor(p.Label2)
 			})
 			ui.Column(c).Gap(4).Children(func() {
 				for _, l := range lines {
 					ui.Row(c).Gap(8).AlignItems(ui.Start).Children(func() {
-						ui.Text(c, l.key).Width(keyWidth).FontSize(11.5).LineHeight(1.4).TextColor(p.Label2)
-						ui.Text(c, l.text).Grow(1).Shrink(1).MinWidth(0).FontSize(12).LineHeight(1.35).MaxLines(4)
+						ui.Text(c, l.key).Width(keyWidth).FontSize(fontSize(c, 11.5)).LineHeight(1.4).TextColor(p.Label2)
+						ui.Text(c, l.text).Grow(1).Shrink(1).MinWidth(0).FontSize(fontSize(c, 12)).LineHeight(1.35).MaxLines(4)
 					})
 				}
 			})
@@ -321,12 +322,12 @@ func (m *mainWindow) attentionItem(c *ui.Context, item model.AttentionItem) ui.E
 	row := m.attentionRow(c, first, message, review, strings.Join([]string{status, item.Title, item.NextAction, item.Summary}, ". "), func() {
 		ui.Row(c).Width(18).Padding(1, 0, 0, 0).Justify(ui.Center).TextColor(tint).Children(func() { symbol(c, symbolName, 15, 1.9) })
 		ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(3).Children(func() {
-			ui.Text(c, item.Title).FontSize(12.5).FontWeight(600).LineHeight(1.3).MaxLines(2)
-			ui.Text(c, item.NextAction).FontSize(12).LineHeight(1.35).MaxLines(3)
+			ui.Text(c, item.Title).FontSize(fontSize(c, 12.5)).FontWeight(600).LineHeight(1.3).MaxLines(2)
+			ui.Text(c, item.NextAction).FontSize(fontSize(c, 12)).LineHeight(1.35).MaxLines(3)
 			ui.Row(c).Margin(1, 0, 0, 0).MinWidth(0).Children(func() {
-				ui.Text(c, status).FontSize(11).TextColor(statusColor).SingleLine()
+				ui.Text(c, status).FontSize(fontSize(c, 11)).TextColor(statusColor).SingleLine()
 				if len(titles) > 0 {
-					ui.Text(c, " · "+strings.Join(titles, ", ")).Shrink(1).MinWidth(0).FontSize(11).TextColor(p.Label2).SingleLine()
+					ui.Text(c, " · "+strings.Join(titles, ", ")).Shrink(1).MinWidth(0).FontSize(fontSize(c, 11)).TextColor(p.Label2).SingleLine()
 				}
 			})
 			attentionActions(c, func() {

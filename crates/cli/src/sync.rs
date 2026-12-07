@@ -311,16 +311,28 @@ async fn first_sync_quietly(app: &Arc<App>, url: &str, token: &str, machine_file
             Err(error) if matches!(error.status, Some(404 | 405)) => return Ok(FirstSync::CannotPage),
             Err(error) => return Err(error),
         };
-        // A message as it stands: its latest version, or its removal. The page keeps its place.
-        for blob in slots.iter().filter_map(|slot| slot.blobs.last()) {
+        // A message as it stands: its latest version, or its removal. A Clear cuts off everything
+        // before it so older messages from before the clear never land or page back in.
+        let cleared_at = slots.iter().rposition(|slot| {
+            slot.blobs.last().is_some_and(|blob| is_chat_clear(app, blob, &chat_id))
+        });
+        let kept = match cleared_at {
+            Some(index) => &slots[index + 1..],
+            None => &slots[..],
+        };
+        for blob in kept.iter().filter_map(|slot| slot.blobs.last()) {
             apply_history_blob(app, machine_file, blob);
         }
-        let before = slots.first().map(|slot| slot.place).filter(|_| has_more);
+        let before = if cleared_at.is_some() {
+            None
+        } else {
+            slots.first().map(|slot| slot.place).filter(|_| has_more)
+        };
         if let Err(error) = app.store.set_history_before(&chat_id, before) {
             tracing::error!(%error, %chat_id, "recording where the chat begins");
         }
         // A page ends early at its byte budget; a bot's turn wants the whole count.
-        let mut here = slots.len();
+        let mut here = kept.len();
         while here < FIRST_SYNC_MESSAGES && app.history_is_partial(&chat_id) {
             here += older_messages_from(app, url, token, &chat_id).await?.max(1);
         }
@@ -350,21 +362,42 @@ async fn older_messages_from(app: &Arc<App>, url: &str, token: &str, chat_id: &s
     // The keys as they are now: a sync session's `machine_file` is the one it started with.
     let dek = app.dek().ok_or_else(|| local(anyhow::anyhow!("This Device is not paired")))?;
     // A slot's last blob is the message as it stands. A removal or a read mark is nothing to
-    // show, and a read mark from back then must not clear what is unread now.
-    let newest_first: Vec<Message> = slots
-        .iter()
-        .rev()
-        .filter_map(|slot| slot.blobs.last())
-        .filter_map(|blob| crate::crypto::decrypt_json::<ChatBlob>(&dek, "chat", &unb64(&blob.ciphertext).ok()?).ok())
-        .filter_map(|op| match op {
-            ChatBlob::Upsert { message } if message.chat_id == chat_id => Some(message),
-            _ => None,
-        })
-        .collect();
+    // show, and a read mark from back then must not clear what is unread now. A clear ends the
+    // transcript there: nothing older is kept or fetched.
+    let mut cleared = false;
+    let mut newest_first = Vec::new();
+    for slot in slots.iter().rev() {
+        let Some(blob) = slot.blobs.last() else { continue };
+        let Ok(ciphertext) = unb64(&blob.ciphertext) else { continue };
+        let Ok(op) = crate::crypto::decrypt_json::<ChatBlob>(&dek, "chat", &ciphertext) else { continue };
+        match op {
+            ChatBlob::Clear { chat_id: cleared_chat } if cleared_chat == chat_id => {
+                cleared = true;
+                break;
+            }
+            ChatBlob::Upsert { message } if message.chat_id == chat_id => {
+                newest_first.push(message);
+            }
+            _ => {}
+        }
+    }
     app.store.insert_older(&newest_first).map_err(local)?;
-    let before = slots.first().map(|slot| slot.place).filter(|_| has_more);
+    let before = if cleared {
+        None
+    } else {
+        slots.first().map(|slot| slot.place).filter(|_| has_more)
+    };
     app.store.set_history_before(chat_id, before).map_err(local)?;
     Ok(newest_first.len())
+}
+
+fn is_chat_clear(app: &App, blob: &BlobIn, chat_id: &str) -> bool {
+    let Some(dek) = app.dek() else { return false };
+    let Ok(ciphertext) = unb64(&blob.ciphertext) else { return false };
+    matches!(
+        crate::crypto::decrypt_json::<ChatBlob>(&dek, "chat", &ciphertext),
+        Ok(ChatBlob::Clear { chat_id: cleared_chat }) if cleared_chat == chat_id
+    )
 }
 
 /// Pulls the log from `last_seq` until a page comes back empty.
@@ -1326,7 +1359,14 @@ fn apply_chat_op(app: &Arc<App>, op: ChatBlob) {
                 crate::turns::hear_user_message(app, &message);
             }
         }
-        ChatBlob::Remove { chat_id, message_id } => app.remove_message(&chat_id, &message_id, false),
+        ChatBlob::Remove { chat_id, message_id } => {
+            app.remove_message(&chat_id, &message_id, false);
+        }
+        ChatBlob::Clear { chat_id } => {
+            if let Err(error) = app.clear_chat(&chat_id, false) {
+                tracing::warn!(%error, %chat_id, "applying remote chat clear");
+            }
+        }
         ChatBlob::ClearUnread { chat_id } => app.mark_read(&chat_id, false),
         ChatBlob::Usage { chat_id, runner_id, usage } => app.set_runner_usage(&chat_id, &runner_id, usage),
     }
@@ -1727,5 +1767,38 @@ mod tests {
         assert_eq!(unknown(), [fresh.clone()]);
         app.state.lock().unwrap().listed_machines.remove(&fresh);
         assert!(unknown().is_empty(), "unpaired from another Device");
+    }
+
+    #[tokio::test]
+    async fn remote_clear_and_remove_update_local_transcript() {
+        let scratch = scratch_app();
+        let app = &scratch.0;
+        crate::identity::create(app, Some("Runner".into())).unwrap();
+        let chat = app.state.lock().unwrap().chats[0].meta.id.clone();
+        let m1 = Message::new(&chat, Author::You, Body::text("first"));
+        let m2 = Message::new(&chat, Author::You, Body::text("second"));
+        app.upsert_message(m1.clone(), false);
+        app.upsert_message(m2.clone(), false);
+
+        apply_chat_op(app, ChatBlob::Remove { chat_id: chat.clone(), message_id: m1.id.clone() });
+        assert!(app.message(&chat, &m1.id).is_none());
+        assert!(app.message(&chat, &m2.id).is_some());
+
+        app.store.set_history_before(&chat, Some(10)).unwrap();
+        apply_chat_op(app, ChatBlob::Clear { chat_id: chat.clone() });
+        assert!(app.messages(&chat).is_empty());
+        assert!(!app.history_is_partial(&chat));
+
+        let dek = app.dek().unwrap();
+        let clear_blob = BlobIn {
+            id: uuid::Uuid::new_v4().to_string(),
+            kind: "chat".into(),
+            recipient_machine_pubkey: None,
+            seq: 20,
+            ciphertext: crate::keys::b64(&crate::crypto::encrypt_json(&dek, "chat", &ChatBlob::Clear { chat_id: chat.clone() }).unwrap()),
+            created_at: 0,
+        };
+        assert!(is_chat_clear(app, &clear_blob, &chat));
+        assert!(!is_chat_clear(app, &clear_blob, "other-chat"));
     }
 }

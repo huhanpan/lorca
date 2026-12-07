@@ -97,7 +97,7 @@ func (mk *marketplace) homeSections() []marketHomeSection {
 func (mk *marketplace) homePage(c *ui.Context, page *marketPage) {
 	on := mk.runner()
 	ui.Row(c).Height(30).Gap(12).Padding(0, 4, 0, 12).Margin(0, 0, -10, 0).Justify(ui.SpaceBetween).Children(func() {
-		ui.Text(c, L("Marketplace")).FontSize(20).FontWeight(600).SingleLine().Shrink(1)
+		ui.Text(c, L("Marketplace")).FontSize(fontSize(c, 20)).FontWeight(600).SingleLine().Shrink(1)
 		if on != nil {
 			installed := hoverButton(c, hoverButtonOptions{
 				Title:    L("%d installed", len(mk.installedPlugins())),
@@ -177,7 +177,7 @@ func marketSearchField(c *ui.Context, value *string, placeholder string) ui.Elem
 	box := ui.Row(c).Height(34).Gap(6).Padding(0, 8, 0, 10).Radius(17).Background(p.SearchBG).TextColor(p.Label2).Cursor(ui.CursorText)
 	box.Children(func() {
 		symbol(c, "magnifyingglass", 13, 2)
-		input = ui.TextInputBase(c, value).Grow(1).Shrink(1).MinWidth(0).FontSize(13).TextColor(p.Label).Placeholder(placeholder).Label(placeholder).FocusRing(false)
+		input = ui.TextInputBase(c, value).Grow(1).Shrink(1).MinWidth(0).FontSize(fontSize(c, 13)).TextColor(p.Label).Placeholder(placeholder).Label(placeholder).FocusRing(false)
 		if *value != "" {
 			clear := ui.ButtonBase(c).Size(16, 16).Radius(8).Center().Background(p.Label3).TextColor(p.Content).Label(L("Clear")).FocusRing(false)
 			clear.Children(func() { symbol(c, "xmark", 9, 3) })
@@ -251,7 +251,7 @@ func (mk *marketplace) installedPage(c *ui.Context) {
 func marketCard(c *ui.Context, title string, count int, rows func(k *card)) {
 	var accessory func()
 	if count >= 0 {
-		accessory = func() { ui.Text(c, strconv.Itoa(count)).FontSize(12).TextColor(colors(c).Label2) }
+		accessory = func() { ui.Text(c, strconv.Itoa(count)).FontSize(fontSize(c, 12)).TextColor(colors(c).Label2) }
 	}
 	section(c, title, sectionHeading, accessory, rows)
 }
@@ -259,7 +259,7 @@ func marketCard(c *ui.Context, title string, count int, rows func(k *card)) {
 // marketWebsiteButton is a push button for a link, with the arrow that says it leaves the app.
 func marketWebsiteButton(c *ui.Context, link string) ui.Element {
 	p := colors(c)
-	b := ui.ButtonBase(c).Height(24).Padding(0, 12).Radius(6).Gap(5).Justify(ui.Center).FontSize(13).TextColor(p.Label).Label(L("Website")).Tooltip(link)
+	b := ui.ButtonBase(c).Height(24).Padding(0, 12).Radius(6).Gap(5).Justify(ui.Center).FontSize(fontSize(c, 13)).TextColor(p.Label).Label(L("Website")).Tooltip(link)
 	fill := p.ButtonBG
 	switch {
 	case b.Pressed():
@@ -304,9 +304,9 @@ func (mk *marketplace) pluginPage(c *ui.Context, page *marketPage) {
 			ui.Row(c).Gap(14).Padding(0, 12).Children(func() {
 				marketPluginIcon(c, plugin.ID, marketPluginSymbol(plugin), 56)
 				ui.Column(c).Gap(3).Grow(1).Shrink(1).MinWidth(0).Children(func() {
-					ui.Text(c, plugin.Name).FontSize(20).FontWeight(600)
+					ui.Text(c, plugin.Name).FontSize(fontSize(c, 20)).FontWeight(600)
 					if len(byline) > 0 {
-						ui.Text(c, strings.Join(byline, " · ")).FontSize(12.5).TextColor(p.Label2)
+						ui.Text(c, strings.Join(byline, " · ")).FontSize(fontSize(c, 12.5)).TextColor(p.Label2)
 					}
 				})
 				ui.Row(c).Gap(8).Children(func() {
@@ -335,7 +335,7 @@ func (mk *marketplace) pluginPage(c *ui.Context, page *marketPage) {
 					}
 				})
 			})
-			ui.Text(c, plugin.Description).Padding(0, 12).FontSize(13).LineHeight(1.45).TextColor(p.Label2).Selectable()
+			ui.Text(c, plugin.Description).Padding(0, 12).FontSize(fontSize(c, 13)).LineHeight(1.45).TextColor(p.Label2).Selectable()
 		})
 
 		if on != nil && isInstalled && plugin.NamedAccounts {
@@ -455,7 +455,7 @@ func (part marketPart) subtitle() string {
 
 // marketParagraph is a paragraph of a bot's panel, in its lines as written.
 func marketParagraph(c *ui.Context, text string, tint ui.Color) ui.Element {
-	return ui.Text(c, text).FontSize(13).LineHeight(1.45).TextColor(tint)
+	return ui.Text(c, text).FontSize(fontSize(c, 13)).LineHeight(1.45).TextColor(tint)
 }
 
 // botPage is a bot in full: who it is with Add Bot, then its instructions, what it already knows,
@@ -496,21 +496,21 @@ func (mk *marketplace) botPage(c *ui.Context, page *marketPage) {
 			})
 			ui.Row(c).Gap(12).Margin(2, 0, 0, 0).Children(func() {
 				ui.Column(c).Gap(3).Grow(1).Shrink(1).MinWidth(0).Children(func() {
-					ui.Text(c, template.Name).FontSize(22).FontWeight(600)
+					ui.Text(c, template.Name).FontSize(fontSize(c, 22)).FontWeight(600)
 					if template.Author != "" {
-						ui.Text(c, L("By %@", template.Author)).FontSize(12.5).TextColor(p.Label2)
+						ui.Text(c, L("By %@", template.Author)).FontSize(fontSize(c, 12.5)).TextColor(p.Label2)
 					}
 				})
 				if pushButton(c, L("Add Bot"), pushOptions{Kind: buttonPrimary, Disabled: on == nil}).Clicked() {
 					mk.add(template)
 				}
 			})
-			ui.Text(c, template.Summary).FontSize(14).LineHeight(1.4)
+			ui.Text(c, template.Summary).FontSize(fontSize(c, 14)).LineHeight(1.4)
 			note := L("Pair a Runner first: a bot runs on a computer.")
 			if on != nil {
 				note = L("Adds %@ to %@. Its routines start paused, and it asks before it installs a plugin.", template.Name, on.Name)
 			}
-			ui.Text(c, note).Margin(-4, 0, 0, 0).FontSize(12).LineHeight(1.4).TextColor(p.Label2)
+			ui.Text(c, note).Margin(-4, 0, 0, 0).FontSize(fontSize(c, 12)).LineHeight(1.4).TextColor(p.Label2)
 		})
 		ui.Box(c).Height(1).Background(p.Separator)
 		// The panel is at least as tall as the list beside it.
@@ -528,11 +528,11 @@ func (mk *marketplace) botPage(c *ui.Context, page *marketPage) {
 							page.part = part
 						}
 						item.Children(func() {
-							title := ui.Text(c, part.title()).FontSize(13)
+							title := ui.Text(c, part.title()).FontSize(fontSize(c, 13))
 							if on {
 								title.FontWeight(600)
 							}
-							ui.Text(c, part.subtitle()).FontSize(12).TextColor(p.Label2)
+							ui.Text(c, part.subtitle()).FontSize(fontSize(c, 12)).TextColor(p.Label2)
 						})
 					})
 				}
@@ -563,8 +563,8 @@ func (mk *marketplace) botPanel(c *ui.Context, template *model.BotTemplate, part
 	case marketRoutines:
 		for _, routine := range template.Routines {
 			ui.Column(c).Gap(3).Children(func() {
-				ui.Text(c, routine.Name).FontSize(13).FontWeight(600).Unselectable()
-				ui.Text(c, model.Schedule(routine.ScheduleText)).FontSize(12).TextColor(p.Label2).Unselectable()
+				ui.Text(c, routine.Name).FontSize(fontSize(c, 13)).FontWeight(600).Unselectable()
+				ui.Text(c, model.Schedule(routine.ScheduleText)).FontSize(fontSize(c, 12)).TextColor(p.Label2).Unselectable()
 				marketParagraph(c, routine.Prompt, p.Label2)
 			})
 		}
@@ -584,7 +584,7 @@ func (mk *marketplace) botPanel(c *ui.Context, template *model.BotTemplate, part
 				}
 			}
 			media := func() { marketPluginIcon(c, plugin.ID, marketPluginSymbol(plugin), 36) }
-			accessory := func() { ui.Text(c, state).FontSize(12).TextColor(tint).SingleLine() }
+			accessory := func() { ui.Text(c, state).FontSize(fontSize(c, 12)).TextColor(tint).SingleLine() }
 			if marketRow(c, "plugin:"+plugin.ID, marketRowOptions{Title: plugin.Name, Subtitle: plugin.Description, OnCard: true}, media, accessory) {
 				mk.show(&marketPage{kind: marketPluginPage, id: plugin.ID})
 			}

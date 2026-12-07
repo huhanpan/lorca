@@ -226,7 +226,7 @@ func (st *newBotState) view(c *ui.Context, s *sheet, onCreate func(botID string)
 		if warning {
 			tint = p.Orange
 		}
-		ui.Text(c, text).FontSize(textCaption).LineHeight(1.4).TextColor(tint)
+		ui.Text(c, text).FontSize(fontSize(c, textCaption)).LineHeight(1.4).TextColor(tint)
 	})
 	returned := st.returned
 	st.returned = false

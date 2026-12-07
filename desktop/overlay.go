@@ -157,9 +157,9 @@ func sheetFrame(c *ui.Context, o sheetOptions, content func()) sheetResult {
 	panel.Focusable().FocusRing(false).AutoFocus()
 	panel.Children(func() {
 		ui.Column(c).Gap(4).Children(func() {
-			ui.Text(c, o.Title).FontSize(15).FontWeight(600)
+			ui.Text(c, o.Title).FontSize(fontSize(c, 15)).FontWeight(600)
 			if o.Subtitle != "" {
-				ui.Text(c, o.Subtitle).FontSize(12).TextColor(p.Label2).LineHeight(1.4)
+				ui.Text(c, o.Subtitle).FontSize(fontSize(c, 12)).TextColor(p.Label2).LineHeight(1.4)
 			}
 		})
 		if content != nil {
@@ -219,7 +219,7 @@ func formRow(c *ui.Context, label string, top bool, control func()) {
 		row.AlignItems(ui.Start)
 	}
 	row.Children(func() {
-		text := ui.Text(c, label).Width(formLabelWidth).FontSize(12).TextColor(colors(c).Label2).SingleLine()
+		text := ui.Text(c, label).Width(formLabelWidth).FontSize(fontSize(c, 12)).TextColor(colors(c).Label2).SingleLine()
 		if top {
 			text.Padding(6, 0, 0, 0)
 		}
@@ -365,9 +365,9 @@ func alertBody(c *ui.Context, o alertOptions, s *sheet, answer func(*sheet, int)
 		}
 	})
 	ui.Column(c).Gap(4).Children(func() {
-		ui.Text(c, o.Message).FontSize(15).FontWeight(600)
+		ui.Text(c, o.Message).FontSize(fontSize(c, 15)).FontWeight(600)
 		if o.Informative != "" {
-			ui.Text(c, o.Informative).FontSize(12).TextColor(p.Label2).LineHeight(1.4)
+			ui.Text(c, o.Informative).FontSize(fontSize(c, 12)).TextColor(p.Label2).LineHeight(1.4)
 		}
 	})
 	if o.Accessory != nil {

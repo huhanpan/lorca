@@ -158,7 +158,7 @@ func (st *reviewSheet) view(w *appWindow, c *ui.Context, s *sheet) {
 		if output := item.Output(); output != "" {
 			section(c, L("Output"), sectionCaption, nil, func(k *card) {
 				k.row(ui.Scroll(c).MaxHeight(160).Padding(8, 12).Children(func() {
-					ui.Text(c, output).Font(monoFont).FontSize(11).LineHeight(1.45).Selectable()
+					ui.Text(c, output).Font(monoFont).FontSize(fontSize(c, 11)).LineHeight(1.45).Selectable()
 				}))
 			})
 		}

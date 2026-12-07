@@ -392,6 +392,35 @@ export function removeMessage(chatId: string, messageId: string) {
   }));
 }
 
+export function clearChat(chatId: string) {
+  useStore.setState((s) => {
+    const running = Object.fromEntries(Object.entries(s.running).filter(([, run]) => run.chatId !== chatId));
+    const clearedIds = new Set(s.chats.find((c) => c.id === chatId)?.messages.map((m) => m.id) ?? []);
+    const pendingTasks = clearedIds.size
+      ? Object.fromEntries(Object.entries(s.pendingTasks).filter(([id]) => !clearedIds.has(id)))
+      : s.pendingTasks;
+    return {
+      chats: s.chats.map((chat) =>
+        chat.id === chatId
+          ? {
+              ...chat,
+              messages: [],
+              has_more: false,
+              unread_count: 0,
+              usage: chat.usage ? { ...chat.usage, context_tokens: 0, context_estimated: false } : chat.usage,
+            }
+          : chat,
+      ),
+      running,
+      pendingTasks,
+      statuses: omit(s.statuses, chatId),
+      thinking: omit(s.thinking, chatId),
+      retries: omit(s.retries, chatId),
+      outputs: omit(s.outputs, chatId),
+    };
+  });
+}
+
 export function removeChat(chatId: string) {
   useStore.setState((s) => ({
     chats: s.chats.filter((c) => c.id !== chatId),

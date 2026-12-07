@@ -70,6 +70,18 @@ func (s *chatState) storeChanged(event model.Event) {
 	switch event.Kind {
 	case model.EventMessageAdded:
 		s.stoppedNotice = ""
+	case model.EventMessageRemoved:
+		if s.composer.reply != nil && s.composer.reply.messageID == event.MessageID {
+			s.composer.reply = nil
+		}
+		if s.flashID == event.MessageID {
+			s.flashID = ""
+		}
+	case model.EventChatCleared:
+		s.composer.reply = nil
+		s.flashID = ""
+		s.stoppedNotice = ""
+		s.stopping = false
 	case model.EventRespondingChanged:
 		s.stopping = false
 		chat := store.Chat(s.chatID)
@@ -282,7 +294,7 @@ func (m *mainWindow) chatRowView(c *ui.Context, chat *model.Chat, row chatRow, s
 		case model.BodyAgentMessage:
 			m.agentMessageRow(c, chat, message, row.groupStart)
 		case model.BodyNotice:
-			noticeCell(c, body.Text, row.groupStart)
+			m.noticeCell(c, chat.ID, message, body.Text, row.groupStart)
 		case model.BodyPermission:
 			if body.Request.IsSecret() {
 				m.secretCard(c, chat, message, cardAvatar, row.groupStart)
@@ -362,11 +374,11 @@ func (m *mainWindow) messageCell(c *ui.Context, chat *model.Chat, message *model
 				if message.Author.Kind == model.AuthorContact {
 					name = message.Author.Name
 				}
-				ui.Text(c, name).Padding(0, 0, 0, 4).Margin(0, 0, 2, 0).FontSize(11).FontWeight(600).FixedLineHeight(16).TextColor(tint).SingleLine()
+				ui.Text(c, name).Padding(0, 0, 0, 4).Margin(0, 0, 2, 0).FontSize(fontSize(c, 11)).FontWeight(600).FixedLineHeight(fontSize(c, 16)).TextColor(tint).SingleLine()
 			}
 			if quote := message.ReplyTo; quote != nil {
 				words := L("In reply to %@: %@", quoteAuthorName(quote.Author), quote.Text)
-				b := ui.ButtonBase(c).Height(18).Gap(4).MaxWidthPercent(100).MinWidth(0).Margin(0, 0, 2, 0).FontSize(11.5).TextColor(p.Label2).Cursor(ui.CursorPointer).Label(words).Tooltip(words).FocusRing(false)
+				b := ui.ButtonBase(c).Height(scaledUp(c, 18)).Gap(4).MaxWidthPercent(100).MinWidth(0).Margin(0, 0, 2, 0).FontSize(fontSize(c, 11.5)).TextColor(p.Label2).Cursor(ui.CursorPointer).Label(words).Tooltip(words).FocusRing(false)
 				b.Children(func() {
 					symbol(c, "arrowshape.turn.up.left.fill", 11, 2.4).TextColor(p.Label3)
 					ui.RichText(c, ui.Span{Text: quoteAuthorName(quote.Author) + ":", Weight: 600}, ui.Span{Text: " " + quote.Text}).Shrink(1).MinWidth(0).SingleLine()
@@ -379,7 +391,7 @@ func (m *mainWindow) messageCell(c *ui.Context, chat *model.Chat, message *model
 				m.outputCard(c, chat, message, stack, s)
 				return
 			}
-			bubble := ui.Column(c).MaxWidthPercent(100).MinWidth(0).Padding(10, 14).Radius(14).FontSize(textMessage)
+			bubble := ui.Column(c).MaxWidthPercent(100).MinWidth(0).Padding(10, 14).Radius(14).FontSize(fontSize(c, textMessage))
 			if isUser {
 				// A selection darkens the accent fill, where the accent's own highlight would vanish.
 				bubble.Background(p.Accent).TextColor(p.AccentText).SelectionColor(ui.RGBA(0, 0, 0, 0.28))
@@ -399,8 +411,8 @@ func (m *mainWindow) messageCell(c *ui.Context, chat *model.Chat, message *model
 					s.flashID = ""
 				}
 			}
-			// Reply, from the bubble, and above Copy from its text.
-			var replyMenu func(menu *ui.Menu)
+			// Reply, from the bubble, and above Copy from its text; Delete below Copy.
+			var replyMenu, deleteMenu func(menu *ui.Menu)
 			if message.CanBeQuoted() {
 				replyMenu = func(menu *ui.Menu) {
 					if menu.Item(L("Reply")).Chosen() {
@@ -419,7 +431,27 @@ func (m *mainWindow) messageCell(c *ui.Context, chat *model.Chat, message *model
 						}
 					}
 				}
-				bubble.ContextMenu(replyMenu)
+			}
+			if message.State.Kind != model.StateStreaming {
+				chatID, messageID := chat.ID, message.ID
+				deleteMenu = func(menu *ui.Menu) {
+					if menu.Item(L("Delete Message")).Chosen() {
+						m.deleteMessage(chatID, messageID)
+					}
+				}
+			}
+			if replyMenu != nil || deleteMenu != nil {
+				bubble.ContextMenu(func(menu *ui.Menu) {
+					if replyMenu != nil {
+						replyMenu(menu)
+					}
+					if deleteMenu != nil {
+						if replyMenu != nil {
+							menu.Separator()
+						}
+						deleteMenu(menu)
+					}
+				})
 			}
 			bubble.Children(func() {
 				if len(message.Attachments) > 0 {
@@ -441,10 +473,10 @@ func (m *mainWindow) messageCell(c *ui.Context, chat *model.Chat, message *model
 				}
 				body.Children(func() {
 					if text != "" {
-						markdownView(c, text, markdownOptions{OnUserBubble: isUser, Menu: replyMenu}).Grow(1).Shrink(1)
+						markdownView(c, text, markdownOptions{OnUserBubble: isUser, Menu: replyMenu, MenuAfter: deleteMenu}).Grow(1).Shrink(1)
 					}
 					if showTimestamps {
-						stamp := ui.Text(c, model.Clock(message.CreatedAt)).FontSize(textCaption).FixedLineHeight(15).TextColor(p.Label3).FontFeatures("tnum").NoWrap()
+						stamp := ui.Text(c, model.Clock(message.CreatedAt)).FontSize(fontSize(c, textCaption)).FixedLineHeight(fontSize(c, 15)).TextColor(p.Label3).FontFeatures("tnum").NoWrap()
 						if isUser {
 							stamp.TextColor(ui.RGBA(255, 255, 255, 0.7))
 						}
@@ -452,7 +484,7 @@ func (m *mainWindow) messageCell(c *ui.Context, chat *model.Chat, message *model
 				})
 			})
 			if message.Queued {
-				b := ui.ButtonBase(c).Margin(3, 0, 0, 0).Padding(0, 2).FontSize(11.5).FontWeight(500).FixedLineHeight(18).TextColor(p.Accent).Cursor(ui.CursorPointer).
+				b := ui.ButtonBase(c).Margin(3, 0, 0, 0).Padding(0, 2).FontSize(fontSize(c, 11.5)).FontWeight(500).FixedLineHeight(fontSize(c, 18)).TextColor(p.Accent).Cursor(ui.CursorPointer).
 					Tooltip(L("Have the bot read this now. A command it is running moves to the background.")).Label(L("Send now"))
 				b.Children(func() { ui.Text(c, L("Send now")) })
 				if b.Clicked() {
@@ -598,12 +630,12 @@ func (m *mainWindow) outputCard(c *ui.Context, chat *model.Chat, message *model.
 				ui.Row(c).FillWidth().Padding(10, 12).Gap(10).AlignItems(ui.Center).Children(func() {
 					ui.Box(c).TextColor(tint).Children(func() { symbol(c, output.Symbol(), 26, 1.6) })
 					ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(1).Children(func() {
-						ui.Text(c, output.Name).FontSize(13).FontWeight(600).TextColor(p.Label).SingleLine()
+						ui.Text(c, output.Name).FontSize(fontSize(c, 13)).FontWeight(600).TextColor(p.Label).SingleLine()
 						switch {
 						case fileError != "":
-							ui.Text(c, L("Couldn't download · Retry")).FontSize(11.5).TextColor(p.Red).SingleLine()
+							ui.Text(c, L("Couldn't download · Retry")).FontSize(fontSize(c, 11.5)).TextColor(p.Red).SingleLine()
 						case detail != "":
-							ui.Text(c, detail).FontSize(11.5).TextColor(p.Label2).FontFeatures("tnum").SingleLine()
+							ui.Text(c, detail).FontSize(fontSize(c, 11.5)).TextColor(p.Label2).FontFeatures("tnum").SingleLine()
 						}
 					})
 				})
@@ -627,6 +659,12 @@ func (m *mainWindow) outputCard(c *ui.Context, chat *model.Chat, message *model.
 				}
 				if menu.Item(L("Give Feedback…")).Chosen() {
 					m.presentFeedback(chat.ID, message)
+				}
+			}
+			if message.State.Kind != model.StateStreaming {
+				menu.Separator()
+				if menu.Item(L("Delete Message")).Chosen() {
+					m.deleteMessage(chat.ID, message.ID)
 				}
 			}
 		})
@@ -657,12 +695,12 @@ func outputStackRow(c *ui.Context, p *palette, output *model.Output, tint ui.Col
 				}
 			})
 			ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(1).Children(func() {
-				ui.Text(c, output.Name).FontSize(13).FontWeight(600).TextColor(p.Label).SingleLine()
+				ui.Text(c, output.Name).FontSize(fontSize(c, 13)).FontWeight(600).TextColor(p.Label).SingleLine()
 				switch {
 				case fileError != "":
-					ui.Text(c, L("Couldn't download · Retry")).FontSize(11.5).TextColor(p.Red).SingleLine()
+					ui.Text(c, L("Couldn't download · Retry")).FontSize(fontSize(c, 11.5)).TextColor(p.Red).SingleLine()
 				case detail != "":
-					ui.Text(c, detail).FontSize(11.5).TextColor(p.Label2).FontFeatures("tnum").SingleLine()
+					ui.Text(c, detail).FontSize(fontSize(c, 11.5)).TextColor(p.Label2).FontFeatures("tnum").SingleLine()
 				}
 			})
 			if evidence := output.Evidence; evidence != nil {
@@ -720,12 +758,12 @@ func outputCheck(c *ui.Context, p *palette, evidence model.OutputEvidence) {
 		ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(3).Children(func() {
 			ui.RichText(c,
 				ui.Span{Text: evidence.Title() + " · " + evidence.StatusText(), Weight: 600, Color: tint},
-			).FontSize(12)
+			).FontSize(fontSize(c, 12))
 			if summary := strings.TrimSpace(evidence.Summary); summary != "" {
-				ui.Text(c, summary).FontSize(12).FixedLineHeight(16).TextColor(p.Label2).Selectable()
+				ui.Text(c, summary).FontSize(fontSize(c, 12)).FixedLineHeight(fontSize(c, 16)).TextColor(p.Label2).Selectable()
 			}
 			if evidence.Command != "" {
-				ui.Text(c, evidence.Command).Font(monoFont).FontSize(11).TextColor(p.Label3).SingleLine().Tooltip(evidence.Command)
+				ui.Text(c, evidence.Command).Font(monoFont).FontSize(fontSize(c, 11)).TextColor(p.Label3).SingleLine().Tooltip(evidence.Command)
 			}
 		})
 	})
@@ -782,12 +820,12 @@ func attachmentTiles(c *ui.Context, chatID string, message *model.Message, onUse
 					card := func(symbolName string) {
 						symbol(c, symbolName, 20, 1.8)
 						ui.Column(c).MinWidth(0).Shrink(1).Children(func() {
-							ui.Text(c, attachment.Name).FontSize(12.5).FontWeight(500).SingleLine()
+							ui.Text(c, attachment.Name).FontSize(fontSize(c, 12.5)).FontWeight(500).SingleLine()
 							detail := model.SizeText(attachment.Size)
 							if fileError != "" {
 								detail = L("Couldn't download · Retry")
 							}
-							ui.Text(c, detail).FontSize(11).Opacity(0.7)
+							ui.Text(c, detail).FontSize(fontSize(c, 11)).Opacity(0.7)
 						})
 					}
 					var tile ui.Element
@@ -1032,13 +1070,15 @@ func workingCell(c *ui.Context, bots []*model.Bot, activity string, showsName bo
 // shimmerText is words dimmed to 40%, with a bright band 30% of their width sweeping from the
 // leading edge to the trailing one in 1.5 s, resting a quarter second between sweeps.
 func shimmerText(c *ui.Context, text string, size float32, color ui.Color) ui.Element {
-	t := ui.Text(c, text).FontSize(size).FixedLineHeight(16).TextColor(color.Alpha(0.4)).SingleLine().Shrink(1).MinWidth(0)
+	scaledSize := fontSize(c, size)
+	lineH := fontSize(c, 16)
+	t := ui.Text(c, text).FontSize(scaledSize).FixedLineHeight(lineH).TextColor(color.Alpha(0.4)).SingleLine().Shrink(1).MinWidth(0)
 	t.DrawOver(func(painter *ui.Painter, r ui.Rect) {
 		painter.AnimationFrame()
 		const period = 1750 * time.Millisecond
 		at := float32(painter.Now().UnixNano()%int64(period)) / float32(period)
 		sweep := min(at/0.857, 1)
-		w, _ := painter.MeasureText(0, ui.Span{Text: text, Size: size})
+		w, _ := painter.MeasureText(0, ui.Span{Text: text, Size: scaledSize})
 		band := w * 0.3
 		center := r.X - band + (w+2*band)*sweep
 		// The band brightens toward its middle, in strips.
@@ -1048,7 +1088,7 @@ func shimmerText(c *ui.Context, text string, size float32, color ui.Color) ui.El
 			alpha := 1 - float32(math.Abs(float64(edge*2-1+1.0/strips)))
 			x := center - band/2 + band*edge
 			painter.Clip(ui.Rect{X: x, Y: r.Y, W: band / strips, H: r.H}, 0, func() {
-				painter.RichText(r.X, r.Y+(r.H-16)/2, 0, ui.Span{Text: text, Size: size, Color: color.Alpha(alpha)})
+				painter.RichText(r.X, r.Y+(r.H-lineH)/2, 0, ui.Span{Text: text, Size: scaledSize, Color: color.Alpha(alpha)})
 			})
 		}
 	})
@@ -1060,7 +1100,7 @@ func shimmerText(c *ui.Context, text string, size float32, color ui.Color) ui.El
 func dayCell(c *ui.Context, at time.Time) {
 	p := colors(c)
 	ui.Row(c).Height(42).Justify(ui.Center).Children(func() {
-		ui.Text(c, model.DaySeparator(at)).Padding(3, 9).Radius(8).Background(p.Chip).FontSize(textCaption).FontWeight(500).TextColor(p.Label2)
+		ui.Text(c, model.DaySeparator(at)).Padding(3, 9).Radius(8).Background(p.Chip).FontSize(fontSize(c, textCaption)).FontWeight(500).TextColor(p.Label2)
 	})
 }
 
@@ -1068,20 +1108,27 @@ func dayCell(c *ui.Context, at time.Time) {
 func statusCell(c *ui.Context, text string) {
 	p := colors(c)
 	ui.Row(c).MinHeight(30).Padding(0, horizontalInset).Justify(ui.Center).Children(func() {
-		ui.Text(c, text).FontSize(11.5).TextColor(p.Label3).TextAlign(ui.Center)
+		ui.Text(c, text).FontSize(fontSize(c, 11.5)).TextColor(p.Label3).TextAlign(ui.Center)
 	})
 }
 
-func noticeCell(c *ui.Context, text string, groupStart bool) {
+func (m *mainWindow) noticeCell(c *ui.Context, chatID string, message *model.Message, text string, groupStart bool) {
 	p := colors(c)
 	top := float32(groupTopPadding)
 	if !groupStart {
 		top = tightTopPadding
 	}
 	ui.Row(c).Justify(ui.Center).Padding(top, horizontalInset, 0, horizontalInset).Children(func() {
-		ui.Row(c).AlignItems(ui.Start).Gap(8).MaxWidth(460).Padding(8, 10).Radius(9).Background(p.Chip).Children(func() {
+		chip := ui.Row(c).AlignItems(ui.Start).Gap(8).MaxWidth(460).Padding(8, 10).Radius(9).Background(p.Chip)
+		messageID := message.ID
+		chip.ContextMenu(func(menu *ui.Menu) {
+			if menu.Item(L("Delete Message")).Chosen() {
+				m.deleteMessage(chatID, messageID)
+			}
+		})
+		chip.Children(func() {
 			symbol(c, "clock.badge.questionmark", 13, 2).TextColor(p.Label3).Margin(1, 0, 0, 0)
-			ui.Text(c, text).FontSize(11.5).LineHeight(1.35).TextColor(p.Label2).Shrink(1).Selectable()
+			ui.Text(c, text).FontSize(fontSize(c, 11.5)).LineHeight(1.35).TextColor(p.Label2).Shrink(1).Selectable()
 		})
 	})
 }
@@ -1142,7 +1189,7 @@ func handoffCell(c *ui.Context, mode handoffMode, reason string, groupStart bool
 		row.Justify(ui.Start).Padding(top, horizontalInset, 0, 58)
 	}
 	row.Children(func() {
-		marker := ui.Row(c).Gap(5).MaxWidthPercent(100).MinWidth(0).Padding(3, 9).Radius(12).FontSize(11.5).TextColor(p.Label2).
+		marker := ui.Row(c).Gap(5).MaxWidthPercent(100).MinWidth(0).Padding(3, 9).Radius(12).FontSize(fontSize(c, 11.5)).TextColor(p.Label2).
 			Label(handoffSpokenText(mode, reason)).Role(ui.RoleButton)
 		if full != "" {
 			marker.Cursor(ui.CursorPointer)
@@ -1218,11 +1265,11 @@ func chatEmptyState(c *ui.Context, m *mainWindow, chat *model.Chat, bots []*mode
 	ui.Column(c).Absolute().Left(0).Right(0).Top(0).Bottom(bottom).Center().PassThrough().Children(func() {
 		ui.Column(c).Width(440).MaxWidthPercent(100).Padding(0, 16).Gap(12).AlignItems(ui.Center).Margin(-40, 0, 0, 0).Children(func() {
 			avatarStack(c, bots, 52, 16, p.Content).Margin(0, 0, 4, 0)
-			ui.Text(c, store.Title(chat)).FontSize(19).FontWeight(600).TextAlign(ui.Center)
-			ui.Text(c, subtitle).MaxWidth(400).FontSize(12.5).LineHeight(1.4).TextColor(p.Label2).TextAlign(ui.Center).MaxLines(2)
+			ui.Text(c, store.Title(chat)).FontSize(fontSize(c, 19)).FontWeight(600).TextAlign(ui.Center)
+			ui.Text(c, subtitle).MaxWidth(400).FontSize(fontSize(c, 12.5)).LineHeight(1.4).TextColor(p.Label2).TextAlign(ui.Center).MaxLines(2)
 			ui.Column(c).Gap(8).AlignItems(ui.Center).Margin(6, 0, 0, 0).Children(func() {
 				for _, prompt := range emptyPrompts(bots) {
-					chip := ui.ButtonBase(c.Key(prompt)).Padding(6, 12).Radius(999).Border(1, p.Separator).Background(p.Chip).TextColor(p.Label2).FontSize(12).Cursor(ui.CursorPointer)
+					chip := ui.ButtonBase(c.Key(prompt)).Padding(6, 12).Radius(999).Border(1, p.Separator).Background(p.Chip).TextColor(p.Label2).FontSize(fontSize(c, 12)).Cursor(ui.CursorPointer)
 					if chip.Hovered() {
 						chip.BorderColor(p.Accent.Alpha(0.4)).Background(p.Accent.Alpha(0.12)).TextColor(p.Accent)
 					}

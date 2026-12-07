@@ -29,6 +29,8 @@ pub enum Event {
     MessageUpdated { chat_id: String, message: Message },
     #[serde(rename = "message.removed")]
     MessageRemoved { chat_id: String, message_id: String },
+    #[serde(rename = "chat.cleared")]
+    ChatCleared { chat_id: String },
     #[serde(rename = "chat.removed")]
     ChatRemoved { chat_id: String },
     #[serde(rename = "projects.changed")]

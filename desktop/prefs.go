@@ -2,10 +2,12 @@ package main
 
 import (
 	"encoding/json"
+	"math"
 	"os"
 	"path/filepath"
 	"strconv"
 	"sync"
+	"sync/atomic"
 
 	"github.com/egoist/lorca/desktop/l10n"
 	"github.com/egoist/mygo"
@@ -37,6 +39,8 @@ type Preferences struct {
 	AppLanguage string `json:"appLanguage"`
 	// Appearance is "light" or "dark"; empty follows the system.
 	Appearance string `json:"appearance"`
+	// FontSize is "small", "large", or "extraLarge"; empty is the default size.
+	FontSize string `json:"fontSize"`
 	// The split view's panes, as the user left them.
 	SidebarWidth     int  `json:"sidebarWidth"`
 	InspectorWidth   int  `json:"inspectorWidth"`
@@ -60,6 +64,7 @@ type PreferencesPatch struct {
 	CLIPort              *int    `json:"cliPort,omitempty"`
 	AppLanguage          *string `json:"appLanguage,omitempty"`
 	Appearance           *string `json:"appearance,omitempty"`
+	FontSize             *string `json:"fontSize,omitempty"`
 	SidebarWidth         *int    `json:"sidebarWidth,omitempty"`
 	InspectorWidth       *int    `json:"inspectorWidth,omitempty"`
 	SidebarCollapsed     *bool   `json:"sidebarCollapsed,omitempty"`
@@ -68,12 +73,25 @@ type PreferencesPatch struct {
 }
 
 type prefsStore struct {
-	mu    sync.Mutex
-	path  string
-	value Preferences
+	mu            sync.Mutex
+	path          string
+	value         Preferences
+	fontScaleBits atomic.Uint32
 }
 
 var prefs = &prefsStore{}
+
+// fontScale returns the user's chosen font scale without locking, for view builds.
+func (s *prefsStore) fontScale() float32 {
+	if bits := s.fontScaleBits.Load(); bits != 0 {
+		return math.Float32frombits(bits)
+	}
+	return 1
+}
+
+func (s *prefsStore) setFontScale(value string) {
+	s.fontScaleBits.Store(math.Float32bits(fontSizeScale(value)))
+}
 
 // load reads preferences.json in the app's data directory.
 func (s *prefsStore) load() {
@@ -93,6 +111,8 @@ func (s *prefsStore) loadFrom(path string) {
 	if data, err := os.ReadFile(path); path != "" && err == nil {
 		_ = json.Unmarshal(data, &s.value)
 	}
+	s.value.FontSize = normalizeFontSize(s.value.FontSize)
+	s.setFontScale(s.value.FontSize)
 }
 
 func (s *prefsStore) get() Preferences {
@@ -153,6 +173,10 @@ func (s *prefsStore) update(patch PreferencesPatch) Preferences {
 	if patch.Appearance != nil {
 		v.Appearance = *patch.Appearance
 	}
+	if patch.FontSize != nil {
+		v.FontSize = normalizeFontSize(*patch.FontSize)
+		s.setFontScale(v.FontSize)
+	}
 	if patch.SidebarWidth != nil {
 		v.SidebarWidth = *patch.SidebarWidth
 	}
@@ -189,6 +213,9 @@ func setPrefs(patch PreferencesPatch) Preferences {
 	after := prefs.update(patch)
 	if after.Appearance != before.Appearance {
 		applyAppearance(after.Appearance)
+	}
+	if after.FontSize != before.FontSize {
+		refreshMenuBar()
 	}
 	if after.AppLanguage != before.AppLanguage {
 		if l10n.Set(after.AppLanguage, mygo.App.Locale()) {

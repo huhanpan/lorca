@@ -66,9 +66,13 @@ var paletteCommands = []struct{ id, symbol, keywords string }{
 	{"scrollToLatest", "arrow.down.to.line", "bottom newest jump"},
 	{"toggleSidebar", "sidebar.leading", "show hide"},
 	{"toggleInspector", "sidebar.trailing", "show hide details"},
+	{"makeTextBigger", "plus", "font text size zoom bigger larger increase"},
+	{"makeTextSmaller", "minus", "font text size zoom smaller decrease"},
+	{"resetFontSize", "arrow.uturn.backward", "font text size zoom actual default reset"},
 	{"fullScreen", "arrow.up.left.and.arrow.down.right", "fullscreen"},
 	{"settings", "gearshape", "preferences"},
 	{"checkForUpdates", "arrow.triangle.2.circlepath", "upgrade version"},
+	{"clearChat", "xmark.circle", "empty reset messages history"},
 	{"deleteChat", "trash", "remove"},
 	{"help", "questionmark.circle", "about"},
 }
@@ -508,10 +512,10 @@ func (s *paletteState) view(c *ui.Context, m *mainWindow) {
 			panel := ui.Column(c).Absolute().Top(top).Left((width-panelWidth)/2).Width(panelWidth).Radius(18).Clip().
 				Background(p.Popover).Shadow(0, 10, 40, 0, p.Shadow).Border(0.5, p.ShadowEdge).Label(L("Command Palette")).Role(ui.RoleDialog)
 			panel.Children(func() {
-				ui.Row(c).Height(paletteFieldHeight).Gap(8).Padding(0, 18).Children(func() {
+				ui.Row(c).Height(scaledUp(c, paletteFieldHeight)).Gap(8).Padding(0, 18).Children(func() {
 					symbol(c, "magnifyingglass", 20, 1.8).TextColor(p.Label2)
 					placeholder := L("Search actions, chats, messages, and settings")
-					field := ui.TextInputBase(c, &s.query).Grow(1).MinWidth(0).FontSize(19).TextColor(p.Label).Placeholder(placeholder).Label(placeholder).FocusRing(false).AutoFocus()
+					field := ui.TextInputBase(c, &s.query).Grow(1).MinWidth(0).FontSize(fontSize(c, 19)).TextColor(p.Label).Placeholder(placeholder).Label(placeholder).FocusRing(false).AutoFocus()
 					if field.Changed() {
 						s.results = model.WireSearchResults{}
 						s.searching = strings.TrimSpace(s.query) != ""
@@ -538,8 +542,8 @@ func (s *paletteState) view(c *ui.Context, m *mainWindow) {
 					if s.searching {
 						text = L("Searching…")
 					}
-					ui.Row(c).Height(paletteEmptyHeight).Center().Children(func() {
-						ui.Text(c, text).FontSize(13).TextColor(p.Label2)
+					ui.Row(c).Height(scaledUp(c, paletteEmptyHeight)).Center().Children(func() {
+						ui.Text(c, text).FontSize(fontSize(c, 13)).TextColor(p.Label2)
 					})
 					return
 				}
@@ -552,14 +556,14 @@ func (s *paletteState) view(c *ui.Context, m *mainWindow) {
 				list.Children(func() {
 					for i, row := range rows {
 						if row.item == nil {
-							ui.Row(c.Key(i)).Height(paletteHeaderHeight).AlignItems(ui.End).Padding(0, 8, 4, 8).Children(func() {
-								ui.Text(c, row.header).FontSize(11).FontWeight(600).TextColor(p.Label3)
+							ui.Row(c.Key(i)).Height(scaledUp(c, paletteHeaderHeight)).AlignItems(ui.End).Padding(0, 8, 4, 8).Children(func() {
+								ui.Text(c, row.header).FontSize(fontSize(c, 11)).FontWeight(600).TextColor(p.Label3)
 							})
 							continue
 						}
 						item := row.item
 						on := i == selected
-						r := ui.Row(c.Key(i)).Height(paletteRowHeight).Gap(8).Padding(0, 8).Radius(8).Role(ui.RoleListItem).Label(item.title)
+						r := ui.Row(c.Key(i)).Height(scaledUp(c, paletteRowHeight)).Gap(8).Padding(0, 8).Radius(8).Role(ui.RoleListItem).Label(item.title)
 						secondary := p.Label2
 						mark := p.Accent.Alpha(0.2)
 						if on {
@@ -592,13 +596,13 @@ func (s *paletteState) view(c *ui.Context, m *mainWindow) {
 									symbol(c, item.symbol, 16, 1.8)
 								}
 							})
-							ui.RichText(c, paletteHighlighted(item.title, s.query, mark)...).FontSize(13).MaxWidthPercent(60).SingleLine().Shrink(0)
+							ui.RichText(c, paletteHighlighted(item.title, s.query, mark)...).FontSize(fontSize(c, 13)).MaxWidthPercent(60).SingleLine().Shrink(0)
 							if item.subtitle != "" {
-								ui.RichText(c, paletteHighlighted(item.subtitle, s.query, mark)...).FontSize(12).TextColor(secondary).Shrink(1).MinWidth(0).SingleLine()
+								ui.RichText(c, paletteHighlighted(item.subtitle, s.query, mark)...).FontSize(fontSize(c, 12)).TextColor(secondary).Shrink(1).MinWidth(0).SingleLine()
 							}
 							ui.Spacer(c)
 							if item.shortcut != "" {
-								ui.Text(c, item.shortcut).FontSize(13).TextColor(secondary).NoWrap()
+								ui.Text(c, item.shortcut).FontSize(fontSize(c, 13)).TextColor(secondary).NoWrap()
 							}
 						})
 					}

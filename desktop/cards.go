@@ -30,7 +30,7 @@ func (w *appWindow) presentCommandSheet(title, command string) {
 			},
 		}, func() {
 			ui.Scroll(c).MaxHeight(360).Padding(10, 12).Radius(8).Background(p.Code).Children(func() {
-				ui.Text(c, command).Font(monoFont).FontSize(12).LineHeight(1.45).Selectable()
+				ui.Text(c, command).Font(monoFont).FontSize(fontSize(c, 12)).LineHeight(1.45).Selectable()
 			})
 		})
 		if result.Confirmed || result.Cancelled {
@@ -49,7 +49,7 @@ func commandBlock(c *ui.Context, text string, lines int) bool {
 		b.Background(p.CodeHover)
 	}
 	b.Children(func() {
-		ui.Text(c, text).Font(monoFont).FontSize(11).FixedLineHeight(15).MaxLines(lines).Shrink(1).MinWidth(0)
+		ui.Text(c, text).Font(monoFont).FontSize(fontSize(c, 11)).FixedLineHeight(fontSize(c, 15)).MaxLines(lines).Shrink(1).MinWidth(0)
 	})
 	return b.Clicked()
 }
@@ -67,7 +67,7 @@ func commandOutput(c *ui.Context, text string, lines int) ui.Element {
 	}
 	box.TrackScroll(&state.scroll)
 	box.Children(func() {
-		ui.Text(c, text).Font(monoFont).FontSize(11).FixedLineHeight(15).Selectable()
+		ui.Text(c, text).Font(monoFont).FontSize(fontSize(c, 11)).FixedLineHeight(fontSize(c, 15)).Selectable()
 	})
 	return box
 }
@@ -159,7 +159,7 @@ func (m *mainWindow) permissionCard(c *ui.Context, chat *model.Chat, message *mo
 	cardFrame(c, cardAvatar, groupStart, title+": "+permissionSummary(request), func() {
 		ui.Row(c).Size(18, 18).Center().TextColor(tint).Children(func() { symbol(c, icon, 17, 1.9) })
 		ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Children(func() {
-			ui.Text(c, title).FontSize(12.5).FontWeight(600).FixedLineHeight(17).SingleLine().Tooltip(title)
+			ui.Text(c, title).FontSize(fontSize(c, 12.5)).FontWeight(600).FixedLineHeight(fontSize(c, 17)).SingleLine().Tooltip(title)
 			if request.IsPending() && request.IsShell() {
 				if commandBlock(c, request.FullCommand(), 2) {
 					m.presentCommandSheet(title, request.FullCommand())
@@ -169,11 +169,11 @@ func (m *mainWindow) permissionCard(c *ui.Context, chat *model.Chat, message *mo
 				if request.IsPending() {
 					lines = 2
 				}
-				ui.Text(c, permissionSummary(request)).Margin(2, 0, 0, 0).FontSize(textCaption).LineHeight(1.35).TextColor(p.Label2).MaxLines(lines).Tooltip(request.ShownSummary())
+				ui.Text(c, permissionSummary(request)).Margin(2, 0, 0, 0).FontSize(fontSize(c, textCaption)).LineHeight(1.35).TextColor(p.Label2).MaxLines(lines).Tooltip(request.ShownSummary())
 			}
 			if request.Decision == model.DecisionAllowed && request.Code != "" {
 				ui.Row(c).Gap(10).Margin(10, 0, 0, 0).Children(func() {
-					ui.Text(c, request.Code).Font(monoFont).FontSize(15).FontWeight(600).LetterSpacing(0.6).Selectable()
+					ui.Text(c, request.Code).Font(monoFont).FontSize(fontSize(c, 15)).FontWeight(600).LetterSpacing(0.6).Selectable()
 					open := copyButton(c, request.Code, copyOptions{Title: L("Copy code and open %@", firstNonEmpty(hostOf(request.Link), L("link"))), Bordered: true})
 					if open.Clicked() && request.Link != "" {
 						_ = openExternal(request.Link)
@@ -181,7 +181,7 @@ func (m *mainWindow) permissionCard(c *ui.Context, chat *model.Chat, message *mo
 				})
 			}
 			if reason := request.ShownReason(); request.IsPending() && reason != "" {
-				ui.Text(c, reason).Margin(7, 0, 0, 0).FontSize(11.5).LineHeight(1.35).TextColor(p.Label2)
+				ui.Text(c, reason).Margin(7, 0, 0, 0).FontSize(fontSize(c, 11.5)).LineHeight(1.35).TextColor(p.Label2)
 			}
 			if request.IsPending() {
 				ui.Row(c).Wrap().Gap(6).Margin(10, 0, 0, 0).Children(func() {
@@ -197,7 +197,7 @@ func (m *mainWindow) permissionCard(c *ui.Context, chat *model.Chat, message *mo
 				})
 			}
 			if note := ruleNote(request); note != "" {
-				ui.Text(c, note).Margin(8, 0, 0, 0).FontSize(11).LineHeight(1.35).TextColor(p.Label2)
+				ui.Text(c, note).Margin(8, 0, 0, 0).FontSize(fontSize(c, 11)).LineHeight(1.35).TextColor(p.Label2)
 			}
 		})
 	})
@@ -277,9 +277,9 @@ func (m *mainWindow) secretCard(c *ui.Context, chat *model.Chat, message *model.
 		cardFrame(c, cardAvatar, groupStart, title+": "+caption, func() {
 			ui.Row(c).Size(18, 18).Center().TextColor(tint).Children(func() { symbol(c, "key", 17, 1.9) })
 			ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Children(func() {
-				ui.Text(c, title).FontSize(12.5).FontWeight(600).FixedLineHeight(17).SingleLine().Tooltip(title)
+				ui.Text(c, title).FontSize(fontSize(c, 12.5)).FontWeight(600).FixedLineHeight(fontSize(c, 17)).SingleLine().Tooltip(title)
 				if caption != "" {
-					ui.Text(c, caption).Margin(2, 0, 0, 0).FontSize(11.5).LineHeight(1.35).TextColor(p.Label2).MaxLines(4)
+					ui.Text(c, caption).Margin(2, 0, 0, 0).FontSize(fontSize(c, 11.5)).LineHeight(1.35).TextColor(p.Label2).MaxLines(4)
 				}
 				if !request.IsPending() {
 					return
@@ -305,7 +305,7 @@ func (m *mainWindow) secretCard(c *ui.Context, chat *model.Chat, message *model.
 						store.AnswerPermission(chatID, messageID, "deny")
 					}
 				})
-				note := ui.Text(c, firstNonEmpty(st.err, L("Saved on %@. %@ never sees it.", runnerName(message), name))).Margin(7, 0, 0, 0).FontSize(11).LineHeight(1.35).TextColor(p.Label2).SingleLine()
+				note := ui.Text(c, firstNonEmpty(st.err, L("Saved on %@. %@ never sees it.", runnerName(message), name))).Margin(7, 0, 0, 0).FontSize(fontSize(c, 11)).LineHeight(1.35).TextColor(p.Label2).SingleLine()
 				if st.err != "" {
 					note.TextColor(p.Red).Tooltip(st.err)
 				}
@@ -428,7 +428,7 @@ func (m *mainWindow) commandCard(c *ui.Context, chat *model.Chat, message *model
 			ui.Row(c).Size(18, 18).Center().TextColor(p.Accent).Children(func() { symbol(c, "terminal", 17, 1.9) })
 			ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Children(func() {
 				ui.Row(c).Gap(8).MinWidth(0).Children(func() {
-					ui.Text(c, commandTitle(run, name)).Grow(1).Shrink(1).MinWidth(0).FontSize(12.5).FontWeight(600).FixedLineHeight(17).SingleLine().Tooltip(run.Command)
+					ui.Text(c, commandTitle(run, name)).Grow(1).Shrink(1).MinWidth(0).FontSize(fontSize(c, 12.5)).FontWeight(600).FixedLineHeight(fontSize(c, 17)).SingleLine().Tooltip(run.Command)
 					if run.TakesInput() && pushButton(c, L("Stop"), pushOptions{Small: true, Disabled: st.busy}).Clicked() {
 						stop()
 					}
@@ -437,7 +437,7 @@ func (m *mainWindow) commandCard(c *ui.Context, chat *model.Chat, message *model
 					m.presentCommandSheet(L("%@'s command", name), run.Command)
 				}
 				if run.State == model.CommandAsking && run.Reason != "" {
-					ui.Text(c, run.Reason).Margin(7, 0, 0, 0).FontSize(11.5).LineHeight(1.35).TextColor(p.Label2).MaxLines(4)
+					ui.Text(c, run.Reason).Margin(7, 0, 0, 0).FontSize(fontSize(c, 11.5)).LineHeight(1.35).TextColor(p.Label2).MaxLines(4)
 				}
 				if text := outputText(run.Output); run.IsLive() && text != "" {
 					commandOutput(c, text, 6)
@@ -469,7 +469,7 @@ func (m *mainWindow) commandCard(c *ui.Context, chat *model.Chat, message *model
 				}
 				note := firstNonEmpty(st.err, commandNote(run))
 				if note != "" {
-					t := ui.Text(c, note).Margin(8, 0, 0, 0).FontSize(11).LineHeight(1.35).TextColor(p.Label2)
+					t := ui.Text(c, note).Margin(8, 0, 0, 0).FontSize(fontSize(c, 11)).LineHeight(1.35).TextColor(p.Label2)
 					if st.err != "" {
 						t.TextColor(p.Red).Tooltip(st.err)
 					}
@@ -631,7 +631,7 @@ func (m *mainWindow) draftCard(c *ui.Context, chat *model.Chat, message *model.M
 			ui.Row(c).Size(18, 18).Center().TextColor(p.Accent).Children(func() { symbol(c, icon, 17, 1.9) })
 			ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Children(func() {
 				ui.Row(c).Gap(8).MinWidth(0).Children(func() {
-					ui.Text(c, card.Title(name)).Grow(1).Shrink(1).MinWidth(0).FontSize(12.5).FontWeight(600).FixedLineHeight(17).SingleLine()
+					ui.Text(c, card.Title(name)).Grow(1).Shrink(1).MinWidth(0).FontSize(fontSize(c, 12.5)).FontWeight(600).FixedLineHeight(fontSize(c, 17)).SingleLine()
 					if state := card.StateText(); state != "" {
 						color := p.Label2
 						switch card.State {
@@ -640,19 +640,19 @@ func (m *mainWindow) draftCard(c *ui.Context, chat *model.Chat, message *model.M
 						case "uncertain":
 							color = p.Orange
 						}
-						ui.Text(c, state).FontSize(textCaption).FixedLineHeight(17).TextColor(color).SingleLine()
+						ui.Text(c, state).FontSize(fontSize(c, textCaption)).FixedLineHeight(fontSize(c, 17)).TextColor(color).SingleLine()
 					}
 				})
-				ui.Text(c, card.Account).Margin(2, 0, 0, 0).FontSize(textCaption).LineHeight(1.35).TextColor(p.Label2).SingleLine()
+				ui.Text(c, card.Account).Margin(2, 0, 0, 0).FontSize(fontSize(c, textCaption)).LineHeight(1.35).TextColor(p.Label2).SingleLine()
 				ui.Column(c).Margin(6, 0, 0, 0).Children(func() {
 					for _, row := range rows {
 						line := p.Separator
 						ui.Row(c.Key("row-" + row.label)).Height(26).AlignItems(ui.Center).Gap(6).DrawOver(func(painter *ui.Painter, r ui.Rect) {
 							painter.Fill(ui.Rect{X: r.X, Y: r.Y + r.H - 1, W: r.W, H: 1}, line, 0)
 						}).Children(func() {
-							ui.Text(c, row.label).Width(draftLabelWidth(card)).FontSize(12).TextColor(p.Label2).SingleLine()
+							ui.Text(c, row.label).Width(draftLabelWidth(card)).FontSize(fontSize(c, 12)).TextColor(p.Label2).SingleLine()
 							textField(c, row.value, fieldOptions{Plain: true, ReadOnly: !pending, Disabled: st.busy, Label: row.label}).
-								Grow(1).Shrink(1).MinWidth(0).MinHeight(22).Padding(0, 0).FontSize(12)
+								Grow(1).Shrink(1).MinWidth(0).MinHeight(22).Padding(0, 0).FontSize(fontSize(c, 12))
 						})
 					}
 				})
@@ -660,14 +660,14 @@ func (m *mainWindow) draftCard(c *ui.Context, chat *model.Chat, message *model.M
 					textArea(c, &st.body, lines, fieldOptions{Plain: true, Disabled: st.busy, Label: L("Message")}).Margin(8, 0, 0, 0).Padding(0, 0)
 				} else {
 					// As it went: the text at its own height.
-					ui.Text(c, card.Fields.Body).Margin(8, 0, 0, 0).FontSize(13).LineHeight(1.4).Selectable()
+					ui.Text(c, card.Fields.Body).Margin(8, 0, 0, 0).FontSize(fontSize(c, 13)).LineHeight(1.4).Selectable()
 				}
 				for i, file := range st.files {
 					ui.Row(c.Key(fmt.Sprintf("file-%d", i))).Height(20).Gap(6).AlignItems(ui.Center).Children(func() {
 						ui.Row(c).TextColor(p.Label2).Children(func() { symbol(c, "paperclip", 12, 1.75) })
-						ui.Text(c, file.Name).FontSize(12).SingleLine().Shrink(1).MinWidth(0).Tooltip(file.Name)
+						ui.Text(c, file.Name).FontSize(fontSize(c, 12)).SingleLine().Shrink(1).MinWidth(0).Tooltip(file.Name)
 						if file.Size > 0 {
-							ui.Text(c, fileSize(file.Size)).FontSize(11).TextColor(p.Label2).SingleLine()
+							ui.Text(c, fileSize(file.Size)).FontSize(fontSize(c, 11)).TextColor(p.Label2).SingleLine()
 						}
 						if pending {
 							remove := ui.ButtonBase(c).TextColor(p.Label3).Cursor(ui.CursorPointer).Label(L("Remove %@", file.Name)).Tooltip(L("Remove %@", file.Name))
@@ -683,7 +683,7 @@ func (m *mainWindow) draftCard(c *ui.Context, chat *model.Chat, message *model.M
 					if card.State == "failed" {
 						color = p.Red
 					}
-					ui.Text(c, card.Note).Margin(8, 0, 0, 0).FontSize(11).LineHeight(1.35).TextColor(color).MaxLines(3)
+					ui.Text(c, card.Note).Margin(8, 0, 0, 0).FontSize(fontSize(c, 11)).LineHeight(1.35).TextColor(color).MaxLines(3)
 				}
 				if pending {
 					ui.Row(c).Gap(8).Margin(12, 0, 0, 0).Children(func() {
@@ -700,7 +700,7 @@ func (m *mainWindow) draftCard(c *ui.Context, chat *model.Chat, message *model.M
 					})
 				}
 				if note := draftFootnote(card); note != "" {
-					ui.Text(c, note).Margin(7, 0, 0, 0).FontSize(11).LineHeight(1.35).TextColor(p.Label2)
+					ui.Text(c, note).Margin(7, 0, 0, 0).FontSize(fontSize(c, 11)).LineHeight(1.35).TextColor(p.Label2)
 				}
 			})
 		})

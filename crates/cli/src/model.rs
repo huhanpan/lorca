@@ -1216,6 +1216,8 @@ pub enum ChatBlob {
     /// Insert or replace by message id.
     Upsert { message: Message },
     Remove { chat_id: String, message_id: String },
+    /// Remove every message before this point in the chat, keeping the chat and its bots.
+    Clear { chat_id: String },
     ClearUnread { chat_id: String },
     /// What the turns `runner_id` ran in the chat used so far, as `Chat::usage` holds it there.
     Usage { chat_id: String, runner_id: String, usage: ChatUsage },
@@ -1223,10 +1225,10 @@ pub enum ChatBlob {
 
 impl ChatBlob {
     /// Versions of a message share a slot, and so does its removal, which leaves the relay
-    /// nothing of the message but the removal. A chat's read marks share another. A tool row
-    /// goes up while its call runs, for the status line on other Devices, and the finished row
-    /// replaces it outright, so the relay keeps one version of each call. A Runner's usage of a
-    /// chat keeps its latest report.
+    /// nothing of the message but the removal. A chat's clear and read marks each share a slot.
+    /// A tool row goes up while its call runs, for the status line on other Devices, and the
+    /// finished row replaces it outright, so the relay keeps one version of each call. A Runner's
+    /// usage of a chat keeps its latest report.
     pub fn slot(&self) -> crate::app::Slot {
         match self {
             // A command's card shows in the transcript, so like a message it keeps the place it
@@ -1234,6 +1236,7 @@ impl ChatBlob {
             ChatBlob::Upsert { message } if matches!(message.body, Body::Tool { run: None, agent: None, .. }) => crate::app::Slot::latest(relay_name(&message.id)),
             ChatBlob::Upsert { message } => crate::app::Slot::first_and_latest(relay_name(&message.id)),
             ChatBlob::Remove { message_id, .. } => crate::app::Slot::latest(relay_name(message_id)),
+            ChatBlob::Clear { chat_id } => crate::app::Slot::latest(relay_name(&format!("clear-{chat_id}"))),
             ChatBlob::ClearUnread { chat_id } => crate::app::Slot::latest(relay_name(&format!("read-{chat_id}"))),
             ChatBlob::Usage { chat_id, runner_id, .. } => crate::app::Slot::latest(relay_name(&format!("usage-{chat_id}-{runner_id}"))),
         }
@@ -1243,7 +1246,7 @@ impl ChatBlob {
     pub fn group(&self) -> String {
         match self {
             ChatBlob::Upsert { message } => relay_name(&message.chat_id),
-            ChatBlob::Remove { chat_id, .. } | ChatBlob::ClearUnread { chat_id } | ChatBlob::Usage { chat_id, .. } => relay_name(chat_id),
+            ChatBlob::Remove { chat_id, .. } | ChatBlob::Clear { chat_id } | ChatBlob::ClearUnread { chat_id } | ChatBlob::Usage { chat_id, .. } => relay_name(chat_id),
         }
     }
 }

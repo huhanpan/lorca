@@ -208,18 +208,18 @@ func settingsDeviceHeader(c *ui.Context, device *model.Device, w *appWindow) {
 		})
 		ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(3).Children(func() {
 			ui.Row(c).Gap(10).MinWidth(0).Children(func() {
-				ui.Text(c, device.Name).FontSize(22).FontWeight(600).MaxLines(1).Shrink(1).MinWidth(0)
+				ui.Text(c, device.Name).FontSize(fontSize(c, 22)).FontWeight(600).MaxLines(1).Shrink(1).MinWidth(0)
 				// A machine that never said what it is has no name of its own to change.
 				if device.OS != model.OSUnknown && pushButton(c, L("Rename…"), pushOptions{Small: true}).Clicked() {
 					renameDevice(w, device)
 				}
 			})
 			if device.OS != model.OSUnknown {
-				ui.Text(c, device.Model+" · "+device.OSVersion).FontSize(12.5).TextColor(p.Label2)
+				ui.Text(c, device.Model+" · "+device.OSVersion).FontSize(fontSize(c, 12.5)).TextColor(p.Label2)
 			}
 			ui.Row(c).Gap(6).Margin(5, 0, 0, 0).Children(func() {
 				ui.Box(c).Size(8, 8).Radius(4).Background(dot)
-				ui.Text(c, status).FontSize(11.5).FontWeight(500).TextColor(tint)
+				ui.Text(c, status).FontSize(fontSize(c, 11.5)).FontWeight(500).TextColor(tint)
 			})
 		})
 	})

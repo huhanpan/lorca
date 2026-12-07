@@ -73,7 +73,7 @@ func (s *callLimitSheet) view(c *ui.Context, sh *sheet) {
 	result := sheetFrame(c, sheetOptions{Title: L("Call Limit"), Subtitle: L("All bots on %@ share this limit when they use %@.", s.runner.Name, s.name),
 		Confirm: L("Save"), ConfirmDisabled: disabled}, func() {
 		label := func(text string) ui.Element {
-			return ui.Text(c, text).FontSize(12).TextColor(p.Label2).SingleLine()
+			return ui.Text(c, text).FontSize(fontSize(c, 12)).TextColor(p.Label2).SingleLine()
 		}
 		ui.Column(c.Key("form")).Gap(8).Children(func() {
 			if s.limits != nil && s.limits.SharesService() {
@@ -103,11 +103,11 @@ func (s *callLimitSheet) view(c *ui.Context, sh *sheet) {
 		})
 		if s.limits != nil {
 			if until, waiting := s.limits.Waiting(); waiting {
-				ui.Text(c.Key("waiting"), L("%@ asked Lorca to slow down. Calls wait until %@.", s.name, model.Clock(until))).FontSize(12).TextColor(p.Label2).LineHeight(1.35)
+				ui.Text(c.Key("waiting"), L("%@ asked Lorca to slow down. Calls wait until %@.", s.name, model.Clock(until))).FontSize(fontSize(c, 12)).TextColor(p.Label2).LineHeight(1.35)
 			}
 		}
 		if s.errorText != "" {
-			ui.Text(c.Key("error"), s.errorText).FontSize(12).TextColor(p.Red).LineHeight(1.35)
+			ui.Text(c.Key("error"), s.errorText).FontSize(fontSize(c, 12)).TextColor(p.Red).LineHeight(1.35)
 		}
 	})
 	if result.Cancelled {

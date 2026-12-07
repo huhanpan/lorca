@@ -50,7 +50,7 @@ func (s settingsPane) general(c *ui.Context) {
 			}), timestamps)
 		})
 		s.section(c, L("Appearance"), nil, func(k *card) {
-			appearance, appLanguage := appearanceEntry().row, appLanguageEntry().row
+			appearance, fontSizeLabel, appLanguage := appearanceEntry().row, fontSizeEntry().row, appLanguageEntry().row
 			s.mark(c, accessoryRow(c, k, appearance, "", func() {
 				value := saved.Appearance
 				if value != "light" && value != "dark" {
@@ -66,6 +66,23 @@ func (s settingsPane) general(c *ui.Context) {
 					setPrefs(PreferencesPatch{Appearance: &picked})
 				}
 			}), appearance)
+			s.mark(c, accessoryRow(c, k, fontSizeLabel, "", func() {
+				value := normalizeFontSize(saved.FontSize)
+				picked, changed, _ := popUpButton(c, popUp{
+					Options: []popUpOption{
+						{Value: "small", Label: L("Small")},
+						{Value: "", Label: L("Default")},
+						{Value: "large", Label: L("Large")},
+						{Value: "extraLarge", Label: L("Extra Large")},
+					},
+					Value: value,
+					Style: popUpSettings,
+					Label: fontSizeLabel,
+				})
+				if changed {
+					setPrefs(PreferencesPatch{FontSize: &picked})
+				}
+			}), fontSizeLabel)
 			// The app's own language. Each one is named in itself, so it reads whatever is showing.
 			s.mark(c, accessoryRow(c, k, appLanguage, "", func() {
 				options := []popUpOption{{Value: "", Label: L("System")}}

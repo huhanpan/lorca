@@ -190,10 +190,10 @@ func (m *mainWindow) chatsSidebar(c *ui.Context) {
 	ui.Column(c).Padding(2, 10, 6, 10).Children(func() {
 		// The field is the way into the palette: a click opens it, and the field never takes the
 		// keyboard.
-		field := ui.ButtonBase(c).Height(30).Gap(6).Justify(ui.Start).Padding(0, 8, 0, 10).Radius(15).Background(p.SearchBG).TextColor(p.Label2).Cursor(ui.CursorText).Label(L("Search")).FocusRing(false)
+		field := ui.ButtonBase(c).Height(scaledUp(c, 30)).Gap(6).Justify(ui.Start).Padding(0, 8, 0, 10).Radius(scaledUp(c, 15)).Background(p.SearchBG).TextColor(p.Label2).Cursor(ui.CursorText).Label(L("Search")).FocusRing(false)
 		field.Children(func() {
 			symbol(c, "magnifyingglass", 13, 2)
-			ui.Text(c, L("Search")).FontSize(13).TextColor(p.Placeholder).SingleLine()
+			ui.Text(c, L("Search")).FontSize(fontSize(c, 13)).TextColor(p.Placeholder).SingleLine()
 		})
 		if field.Clicked() {
 			runCommand("palette")
@@ -240,8 +240,8 @@ func (m *mainWindow) chatsSidebar(c *ui.Context) {
 		s.list.ScrollIntoView(selected)
 		s.revealSelection = false
 	}
-	// A page of rows is the list's height in 54-DIP rows, less one kept in view.
-	page := max(1, int(holder.Bounds().H/54)-1)
+	// A page of rows is the list's height in rows, less one kept in view.
+	page := max(1, int(holder.Bounds().H/scaledUp(c, 54))-1)
 	switch {
 	case holder.Shortcut(0, ui.KeyDown):
 		selectAt(place + 1)
@@ -362,7 +362,7 @@ func dropSidebarRows(rows []sidebarRow, dragged []int, to int) {
 func (m *mainWindow) groupHeader(c *ui.Context, group sidebarGroup, collapsed bool) {
 	p := colors(c)
 	title := groupTitle(group)
-	row := ui.Row(c).Height(28).Padding(0, 6, 5, 6).AlignItems(ui.End).Gap(4).Label(title).Role(ui.RoleDisclosure).Expanded(!collapsed)
+	row := ui.Row(c).Height(scaledUp(c, 28)).Padding(0, 6, 5, 6).AlignItems(ui.End).Gap(4).Label(title).Role(ui.RoleDisclosure).Expanded(!collapsed)
 	hovered := row.Hovered()
 	switch group.kind {
 	case groupSection:
@@ -391,7 +391,7 @@ func (m *mainWindow) groupHeader(c *ui.Context, group sidebarGroup, collapsed bo
 		})
 	}
 	row.Children(func() {
-		ui.Text(c, title).Grow(1).Shrink(1).MinWidth(0).FontSize(11).FontWeight(700).TextColor(p.Label2).SingleLine()
+		ui.Text(c, title).Grow(1).Shrink(1).MinWidth(0).FontSize(fontSize(c, 11)).FontWeight(700).TextColor(p.Label2).SingleLine()
 		name := "chevron.down"
 		if collapsed {
 			name = "chevron.right"
@@ -437,7 +437,7 @@ func (m *mainWindow) shortcutHints(c *ui.Context) bool {
 func (m *mainWindow) chatRow(c *ui.Context, chat *model.Chat, selected, listFocused bool, hint string) {
 	p := colors(c)
 	backdrop := p.Sidebar
-	row := ui.Row(c.Key(chat.ID)).Height(54).Padding(0, 8, 0, 4).Radius(8).Gap(10)
+	row := ui.Row(c.Key(chat.ID)).Height(scaledUp(c, 54)).Padding(0, 8, 0, 4).Radius(8).Gap(10)
 	working := false
 	for _, id := range chat.BotIDs {
 		if store.IsWorking(id) {
@@ -508,6 +508,9 @@ func (m *mainWindow) chatRow(c *ui.Context, chat *model.Chat, selected, listFocu
 			}
 		}
 		menu.Separator()
+		if menu.Item(L("Clear Chat…")).Chosen() {
+			m.clearChat(chatID)
+		}
 		remove := L("Delete Chat")
 		if chat.IsBotDM() {
 			remove = L("Delete Bot")
@@ -529,7 +532,7 @@ func (m *mainWindow) chatRow(c *ui.Context, chat *model.Chat, selected, listFocu
 		avatarCluster(c, avatars, 38, working, service, backdrop)
 		ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(2).Children(func() {
 			ui.Row(c).Gap(6).MinWidth(0).Children(func() {
-				ui.Text(c, title).Grow(1).Shrink(1).MinWidth(0).FontSize(13).FontWeight(500).SingleLine()
+				ui.Text(c, title).Grow(1).Shrink(1).MinWidth(0).FontSize(fontSize(c, 13)).FontWeight(500).SingleLine()
 				if muted {
 					symbol(c, "bell.slash.fill", 10, 2).TextColor(tertiary).Label(L("Muted"))
 				}
@@ -540,17 +543,18 @@ func (m *mainWindow) chatRow(c *ui.Context, chat *model.Chat, selected, listFocu
 				if hint != "" {
 					stamp = hint
 				}
-				ui.Text(c, stamp).FontSize(textCaption).TextColor(tertiary).FontFeatures("tnum").SingleLine()
+				ui.Text(c, stamp).FontSize(fontSize(c, textCaption)).TextColor(tertiary).FontFeatures("tnum").SingleLine()
 			})
 			ui.Row(c).Gap(6).MinWidth(0).Children(func() {
-				ui.Text(c, store.Preview(chat)).Grow(1).Shrink(1).MinWidth(0).FontSize(11.5).TextColor(secondary).SingleLine()
+				ui.Text(c, store.Preview(chat)).Grow(1).Shrink(1).MinWidth(0).FontSize(fontSize(c, 11.5)).TextColor(secondary).SingleLine()
 				if chat.UnreadCount > 0 {
 					count := fmt.Sprint(chat.UnreadCount)
 					if chat.UnreadCount > 999 {
 						count = "999+"
 					}
-					ui.Row(c).MinWidth(16).Height(16).Padding(0, 2.5).Radius(8).Justify(ui.Center).Background(pill).Children(func() {
-						ui.Text(c, count).FontSize(textCaption).FontWeight(600).TextColor(p.White).FontFeatures("tnum")
+					pillH := scaledUp(c, 16)
+					ui.Row(c).MinWidth(pillH).Height(pillH).Padding(0, 2.5).Radius(pillH/2).Justify(ui.Center).Background(pill).Children(func() {
+						ui.Text(c, count).FontSize(fontSize(c, textCaption)).FontWeight(600).TextColor(p.White).FontFeatures("tnum")
 					}).Label(L("%d unread", chat.UnreadCount))
 				}
 			})
@@ -813,7 +817,7 @@ func (m *mainWindow) settingsSidebar(c *ui.Context) {
 			on := row.key() == selectedKey
 			var e ui.Element
 			if row.entry == nil {
-				e = ui.Row(c.Key(row.key())).Height(32).Padding(0, 8, 0, 4).Radius(7).FontSize(13)
+				e = ui.Row(c.Key(row.key())).Height(scaledUp(c, 32)).Padding(0, 8, 0, 4).Radius(7).FontSize(fontSize(c, 13))
 				e.Children(func() {
 					icon := ui.Row(c).Width(38).Margin(0, 10, 0, 0).Justify(ui.Center).TextColor(p.Label2)
 					if on && focused {
@@ -823,7 +827,7 @@ func (m *mainWindow) settingsSidebar(c *ui.Context) {
 					ui.Text(c, row.pane.Title()).SingleLine()
 				})
 			} else {
-				e = ui.Row(c.Key(row.key())).Height(26).Padding(0, 8, 0, 52).Radius(6).FontSize(12).Tooltip(row.entry.title)
+				e = ui.Row(c.Key(row.key())).Height(scaledUp(c, 26)).Padding(0, 8, 0, 52).Radius(6).FontSize(fontSize(c, 12)).Tooltip(row.entry.title)
 				e.Children(func() { ui.Text(c, row.entry.title).SingleLine() })
 			}
 			e.Role(ui.RoleListItem).Label(firstNonEmpty(func() string {
@@ -846,7 +850,7 @@ func (m *mainWindow) settingsSidebar(c *ui.Context) {
 			}
 		}
 		if len(rows) == 0 {
-			ui.Text(c, L("No Results for “%@”", text)).Padding(18, 8).FontSize(12).TextColor(p.Label2).TextAlign(ui.Center)
+			ui.Text(c, L("No Results for “%@”", text)).Padding(18, 8).FontSize(fontSize(c, 12)).TextColor(p.Label2).TextAlign(ui.Center)
 		}
 	})
 	ui.Row(c).Gap(2).Padding(6, 8, 8, 8).Children(func() {

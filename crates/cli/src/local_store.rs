@@ -315,6 +315,27 @@ impl LocalStore {
         Ok(())
     }
 
+    pub fn save_state_clearing_chat(
+        &self,
+        state: &State,
+        chat_id: &str,
+    ) -> anyhow::Result<()> {
+        let mut connection = self.connection.lock().unwrap();
+        let tx = connection.transaction()?;
+        save_state_tx(&tx, state)?;
+        tx.execute("DELETE FROM messages WHERE chat_id = ?1", [chat_id])?;
+        tx.execute("DELETE FROM chat_history WHERE chat_id = ?1", [chat_id])?;
+        tx.execute("DELETE FROM codemode_store WHERE chat_id = ?1", [chat_id])?;
+        // Only drop queued transcript/attachment blobs for this chat; keep shared project
+        // context and playbook blobs that share the relay group.
+        tx.execute(
+            "DELETE FROM outbox WHERE group_name = ?1 AND kind IN ('chat', 'file')",
+            [crate::model::relay_name(chat_id)],
+        )?;
+        tx.commit()?;
+        Ok(())
+    }
+
     pub fn upsert(&self, message: &Message) -> anyhow::Result<Upsert> {
         let json = serde_json::to_string(message)?;
         let mut connection = self.connection.lock().unwrap();
@@ -959,6 +980,35 @@ impl LocalStore {
             params![chat_id, message_id],
         )? > 0;
         Ok(removed)
+    }
+
+    /// The message immediately before `message_id` in model-visible order, if any.
+    pub fn previous_message_id(
+        &self,
+        chat_id: &str,
+        message_id: &str,
+    ) -> anyhow::Result<Option<String>> {
+        let connection = self.connection.lock().unwrap();
+        let cursor: Option<(f64, i64)> = connection
+            .query_row(
+                "SELECT sort_at, position FROM messages WHERE chat_id = ?1 AND id = ?2",
+                params![chat_id, message_id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?;
+        let Some((sort_at, position)) = cursor else {
+            return Ok(None);
+        };
+        connection
+            .query_row(
+                "SELECT id FROM messages
+                 WHERE chat_id = ?1 AND (sort_at < ?2 OR (sort_at = ?2 AND position < ?3))
+                 ORDER BY sort_at DESC, position DESC LIMIT 1",
+                params![chat_id, sort_at, position],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(Into::into)
     }
 
     /// Remove rows whose chat metadata no longer exists. The chat table is authoritative;

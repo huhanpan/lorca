@@ -44,7 +44,7 @@ func (mk *marketplace) workflowGrid(c *ui.Context, packs []model.WorkflowPack) {
 func (mk *marketplace) workflowSection(c *ui.Context, packs []model.WorkflowPack) {
 	ui.Column(c.Key("workflows")).Gap(6).Children(func() {
 		ui.Row(c).Height(28).Padding(0, 12).Children(func() {
-			ui.Text(c, L("Workflows")).FontSize(14).FontWeight(600).SingleLine()
+			ui.Text(c, L("Workflows")).FontSize(fontSize(c, 14)).FontWeight(600).SingleLine()
 		})
 		mk.workflowGrid(c, packs)
 	})
@@ -316,12 +316,12 @@ func (mk *marketplace) workflowPage(c *ui.Context, page *marketPage) {
 			ui.Row(c).Gap(14).Padding(0, 12).Children(func() {
 				marketPluginIcon(c, wp.pack.ID, firstNonEmpty(wp.pack.SymbolName, "sparkles"), 56)
 				ui.Column(c).Gap(3).Grow(1).Shrink(1).MinWidth(0).Children(func() {
-					ui.Text(c, wp.pack.Name).FontSize(20).FontWeight(600)
-					ui.Text(c, byline).FontSize(12.5).TextColor(p.Label2)
+					ui.Text(c, wp.pack.Name).FontSize(fontSize(c, 20)).FontWeight(600)
+					ui.Text(c, byline).FontSize(fontSize(c, 12.5)).TextColor(p.Label2)
 				})
 				ui.Row(c.Key("workflow-actions")).Gap(8).Children(func() { mk.workflowActions(c, wp) })
 			})
-			ui.Text(c, wp.pack.Outcome).Padding(0, 12).FontSize(13).LineHeight(1.4).TextColor(p.Label2).Selectable()
+			ui.Text(c, wp.pack.Outcome).Padding(0, 12).FontSize(fontSize(c, 13)).LineHeight(1.4).TextColor(p.Label2).Selectable()
 		})
 		if wp.progress == nil {
 			return
@@ -431,7 +431,7 @@ func (mk *marketplace) workflowSetupCard(c *ui.Context, wp *workflowPage, locked
 			r := k.row(rowBox(c.Key("answer:" + q.ID)))
 			r.Children(func() {
 				rowKey(c, q.Label).Width(76)
-				field := ui.TextInputBase(c, value).Grow(1).Shrink(1).MinWidth(0).FontSize(12).TextColor(p.Label).FocusRing(false).Label(q.Label)
+				field := ui.TextInputBase(c, value).Grow(1).Shrink(1).MinWidth(0).FontSize(fontSize(c, 12)).TextColor(p.Label).FocusRing(false).Label(q.Label)
 				if q.Placeholder != "" {
 					field.Placeholder(q.Placeholder)
 				}
@@ -545,7 +545,7 @@ func (mk *marketplace) workflowSampleCard(c *ui.Context, wp *workflowPage, sampl
 		case progress.IsRunning:
 			k.row(ui.Row(c).Gap(8).Padding(12, 12)).Children(func() {
 				spinner(c, 14)
-				ui.Text(c, L("%@ is working on it…", bot)).FontSize(textCaption).TextColor(p.Label2)
+				ui.Text(c, L("%@ is working on it…", bot)).FontSize(fontSize(c, textCaption)).TextColor(p.Label2)
 			})
 		case (sample.State == "ready" || sample.State == "reviewed") && len(progress.SampleMessages) > 0:
 			k.row(ui.Column(c).Gap(16).Padding(12, 12)).Children(func() {

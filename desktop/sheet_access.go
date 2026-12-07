@@ -170,7 +170,7 @@ func (st *botAccessSheet) view(c *ui.Context, s *sheet) {
 					}
 				})
 				if st.problem != "" {
-					ui.Text(c, st.problem).FontSize(textCaption).TextColor(p.Label2).LineHeight(1.4)
+					ui.Text(c, st.problem).FontSize(fontSize(c, textCaption)).TextColor(p.Label2).LineHeight(1.4)
 				}
 			})
 		}
@@ -180,7 +180,7 @@ func (st *botAccessSheet) view(c *ui.Context, s *sheet) {
 					settingsSwitch(c, &st.drafts, L("Draft first"), false)
 				})
 			})
-			ui.Text(c, L("Emails and Slack messages wait in the chat for you to send. Off, %@ sends them itself where the service can.", st.botName)).FontSize(textCaption).TextColor(p.Label2).LineHeight(1.4)
+			ui.Text(c, L("Emails and Slack messages wait in the chat for you to send. Off, %@ sends them itself where the service can.", st.botName)).FontSize(fontSize(c, textCaption)).TextColor(p.Label2).LineHeight(1.4)
 		})
 		ui.Column(c).Gap(6).Margin(4, 0, 0, 0).Children(func() {
 			// Files and shell commands are the Runner's, so its card goes by the Runner's name.
@@ -202,7 +202,7 @@ func (st *botAccessSheet) view(c *ui.Context, s *sheet) {
 					settingsSwitch(c, &st.shell, L("Shell commands"), false)
 				})
 			})
-			ui.Text(c, L("Shell commands run as you on %@ and can reach anything you can there.", st.runnerName())).FontSize(textCaption).TextColor(p.Label2).LineHeight(1.4)
+			ui.Text(c, L("Shell commands run as you on %@ and can reach anything you can there.", st.runnerName())).FontSize(fontSize(c, textCaption)).TextColor(p.Label2).LineHeight(1.4)
 		})
 	})
 	switch {
@@ -258,9 +258,9 @@ func (st *botAccessSheet) pluginRow(c *ui.Context, k *card, plugin model.AccessP
 				pluginTile(c, markID, symbolName, 18)
 			})
 			ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(1).Margin(0, 0, 0, 6).Children(func() {
-				ui.Text(c, plugin.Name).FontSize(12.5).FontWeight(500).SingleLine()
+				ui.Text(c, plugin.Name).FontSize(fontSize(c, 12.5)).FontWeight(500).SingleLine()
 				if summary := st.toolsSummary(plugin); summary != "" {
-					ui.Text(c, summary).FontSize(textCaption).TextColor(p.Label2).SingleLine()
+					ui.Text(c, summary).FontSize(fontSize(c, textCaption)).TextColor(p.Label2).SingleLine()
 				}
 			})
 		})
@@ -306,13 +306,13 @@ func (st *botAccessSheet) pluginRow(c *ui.Context, k *card, plugin model.AccessP
 					} else {
 						mark.Background(p.Field).Border(1, p.Label3)
 					}
-					ui.Text(c, tool.Shown()).FontSize(12).TextColor(p.Label).SingleLine()
+					ui.Text(c, tool.Shown()).FontSize(fontSize(c, 12)).TextColor(p.Label).SingleLine()
 				})
 				does := map[string]string{"read": L("Reads"), "draft": L("Drafts")}[capability]
 				if does == "" {
 					does = L("Changes")
 				}
-				ui.Text(c, does).Shrink(0).FontSize(11).TextColor(p.Label3).SingleLine()
+				ui.Text(c, does).Shrink(0).FontSize(fontSize(c, 11)).TextColor(p.Label3).SingleLine()
 			})
 		}
 	})

@@ -20,6 +20,7 @@ const ANDROID: Record<string, string> = {
   pin: "push_pin",
   "pin.slash": "push_pin",
   trash: "delete",
+  eraser: "delete_sweep",
   "checkmark.circle.fill": "check_circle",
   checkmark: "check",
   "circle.fill": "circle",

@@ -38,7 +38,7 @@ func (w *appWindow) presentMemory(bot *model.Bot, memory model.BotMemory, onSave
 		}, func() {
 			textArea(c, &st.text, 0, fieldOptions{Mono: true, AutoFocus: true, Label: title}).Height(340).LineHeight(1.45)
 			gauge, tone := memoryGauge(st.text, st.memory)
-			ui.Text(c, gauge).FontSize(textCaption).LineHeight(1.4).TextColor(p.tone(tone))
+			ui.Text(c, gauge).FontSize(fontSize(c, textCaption)).LineHeight(1.4).TextColor(p.tone(tone))
 		})
 		switch {
 		case result.Confirmed:

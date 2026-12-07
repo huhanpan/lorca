@@ -21,6 +21,7 @@ import {
   applyRoster,
   botById,
   chatById,
+  clearChat,
   endActivity,
   markFile,
   markFileError,
@@ -195,6 +196,9 @@ class Engine {
       }
       case "message.removed":
         removeMessage(data.chat_id, data.message_id);
+        break;
+      case "chat.cleared":
+        clearChat(data.chat_id);
         break;
       case "chat.removed":
         removeChat(data.chat_id);
@@ -762,6 +766,18 @@ class Engine {
     }
     removeChat(chatId);
     void core.request("chats.delete", { chat_id: chatId });
+  }
+
+  /// Removes every message in the chat while keeping the chat, its bots, memory, and routines.
+  clearChat(chatId: string) {
+    clearChat(chatId);
+    void core.request("chats.clear", { chat_id: chatId });
+  }
+
+  /// Removes one message from the chat on this Device and paired Devices.
+  deleteMessage(chatId: string, messageId: string) {
+    removeMessage(chatId, messageId);
+    void core.request("chats.delete_message", { chat_id: chatId, message_id: messageId });
   }
 
   addBot(chatId: string, botId: string) {

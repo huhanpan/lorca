@@ -152,8 +152,8 @@ func (s settingsPane) codingAgents(c *ui.Context, m *mainWindow) {
 						row.Children(func() {
 							ui.Row(c).Size(22, 22).Center().TextColor(p.Label).Children(func() { agentLogo(c, agent.Kind, 20) })
 							ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(1).Children(func() {
-								ui.Text(c, name).FontSize(12.5).FontWeight(500).SingleLine()
-								ui.Text(c, detail).FontSize(textCaption).TextColor(p.Label2).SingleLine().Tooltip(detail)
+								ui.Text(c, name).FontSize(fontSize(c, 12.5)).FontWeight(500).SingleLine()
+								ui.Text(c, detail).FontSize(fontSize(c, textCaption)).TextColor(p.Label2).SingleLine().Tooltip(detail)
 							})
 							grip := symbol(c, "line.3.horizontal", 13, 2).TextColor(p.Label3).Tooltip(L("Drag to reorder"))
 							if !hovered {

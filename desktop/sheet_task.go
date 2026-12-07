@@ -233,7 +233,7 @@ func (st *taskSheet) view(c *ui.Context, s *sheet) {
 			if st.failed {
 				tint = p.Red
 			}
-			ui.Text(c.Key("message"), st.message).FontSize(12).TextColor(tint).LineHeight(1.4).Selectable()
+			ui.Text(c.Key("message"), st.message).FontSize(fontSize(c, 12)).TextColor(tint).LineHeight(1.4).Selectable()
 		}
 	})
 	switch {
@@ -285,7 +285,7 @@ func (st *taskSheet) statusCard(c *ui.Context, s *sheet, task *model.DurableTask
 		}
 		if result := task.ResultText(); result != "" {
 			k.row(ui.Row(c.Key("result")).Padding(10, 12, 10, 40)).Children(func() {
-				ui.Text(c, result).FontSize(12).LineHeight(1.4).MaxLines(8).Selectable().Grow(1).Shrink(1).MinWidth(0)
+				ui.Text(c, result).FontSize(fontSize(c, 12)).LineHeight(1.4).MaxLines(8).Selectable().Grow(1).Shrink(1).MinWidth(0)
 			})
 		}
 		const limit = 5

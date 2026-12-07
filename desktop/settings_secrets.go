@@ -124,7 +124,7 @@ func (w *appWindow) presentSecret(secret model.SavedSecret, device *model.Device
 				failure = ""
 			}
 			if failure != "" {
-				ui.Text(c, failure).FontSize(textCaption).TextColor(p.Red)
+				ui.Text(c, failure).FontSize(fontSize(c, textCaption)).TextColor(p.Red)
 			}
 		})
 		if result.Cancelled {

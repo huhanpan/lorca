@@ -31,10 +31,10 @@ type command struct {
 
 // whileSheet is what a sheet leaves working: the app's own commands, not the window's, as a sheet
 // takes the window's keys on the Mac.
-var whileSheet = []string{"quit", "about", "help", "architecture", "checkForUpdates", "fullScreen", "simulateOffline", "replayMock", "showOnboarding"}
+var whileSheet = []string{"quit", "about", "help", "architecture", "checkForUpdates", "makeTextBigger", "makeTextSmaller", "resetFontSize", "fullScreen", "simulateOffline", "replayMock", "showOnboarding"}
 
 // appCommands are what any window answers, the small Settings window and onboarding's too.
-var appCommands = []string{"settings", "help", "architecture", "about", "checkForUpdates", "showOnboarding", "simulateOffline", "replayMock"}
+var appCommands = []string{"settings", "makeTextBigger", "makeTextSmaller", "resetFontSize", "help", "architecture", "about", "checkForUpdates", "showOnboarding", "simulateOffline", "replayMock"}
 
 func chatSelected() bool {
 	m := app.main
@@ -85,6 +85,17 @@ var commandTable = []command{
 	{id: "attention", title: func() string { return L("Attention") }, accelerator: "CmdOrCtrl+Shift+A", opensMain: true, enabled: func() bool { return app.main == nil || !app.main.isSettings() }},
 	{id: "toggleSidebar", title: func() string { return L("Toggle Sidebar") }, accelerator: "CmdOrCtrl+B"},
 	{id: "toggleInspector", title: func() string { return L("Toggle Inspector") }, accelerator: "CmdOrCtrl+Shift+B"},
+	{id: "makeTextBigger", title: func() string { return L("Make Text Bigger") }, accelerator: "CmdOrCtrl+Plus", enabled: func() bool {
+		_, ok := stepFontSize(prefs.get().FontSize, 1)
+		return ok
+	}},
+	{id: "makeTextSmaller", title: func() string { return L("Make Text Smaller") }, accelerator: "CmdOrCtrl+-", enabled: func() bool {
+		_, ok := stepFontSize(prefs.get().FontSize, -1)
+		return ok
+	}},
+	{id: "resetFontSize", title: func() string { return L("Actual Size") }, accelerator: "CmdOrCtrl+0", enabled: func() bool {
+		return normalizeFontSize(prefs.get().FontSize) != ""
+	}},
 	{id: "scrollToLatest", title: func() string { return L("Scroll to Latest") }, accelerator: "CmdOrCtrl+J", enabled: chatSelected},
 	{id: "fullScreen", title: func() string {
 		if app.main != nil && app.main.win != nil && app.main.win.IsFullScreen() {
@@ -133,6 +144,7 @@ var commandTable = []command{
 		id: "runInBackground", title: func() string { return L("Run Command in Background") },
 		enabled: func() bool { return chatSelected() && len(store.ForegroundCommands(app.main.selection.ChatID)) > 0 },
 	},
+	{id: "clearChat", title: func() string { return L("Clear Chat…") }, enabled: chatSelected},
 	{id: "deleteChat", title: func() string {
 		if chatSelected() && store.Chat(app.main.selection.ChatID).IsBotDM() {
 			return L("Delete Bot")
@@ -177,6 +189,20 @@ func runCommand(id string) {
 	switch id {
 	case "settings":
 		app.showSettings()
+		return
+	case "makeTextBigger":
+		if next, ok := stepFontSize(prefs.get().FontSize, 1); ok {
+			setPrefs(PreferencesPatch{FontSize: &next})
+		}
+		return
+	case "makeTextSmaller":
+		if next, ok := stepFontSize(prefs.get().FontSize, -1); ok {
+			setPrefs(PreferencesPatch{FontSize: &next})
+		}
+		return
+	case "resetFontSize":
+		reset := ""
+		setPrefs(PreferencesPatch{FontSize: &reset})
 		return
 	case "showOnboarding":
 		app.showOnboarding()
@@ -258,6 +284,8 @@ func shortcutText(accelerator string) string {
 		}
 		if key == "Enter" {
 			key = "Return"
+		} else if key == "Plus" {
+			key = "+"
 		}
 		out.WriteString(strings.ToUpper(key))
 		return out.String()
@@ -271,7 +299,9 @@ func shortcutText(accelerator string) string {
 			out = append(out, modifier)
 		}
 	}
-	if len(key) == 1 {
+	if key == "Plus" {
+		key = "+"
+	} else if len(key) == 1 {
 		key = strings.ToUpper(key)
 	}
 	return strings.Join(append(out, key), "+")
@@ -374,8 +404,8 @@ func windowMenuBar(kind windowKind) *mygo.Menu {
 			sep(),
 			at("find"),
 		),
-		submenu(L("View"), at("palette"), at("attention"), sep(), at("toggleSidebar"), at("toggleInspector"), sep(), at("scrollToLatest"), sep(), at("fullScreen")),
-		submenu(L("Chat"), at("addBot"), at("renameChat"), at("pinChat"), muteMenu(at), at("unmuteChat"), sectionMenu(kind), at("hideChat"), at("newSkill"), sep(), at("stopResponding"), at("runInBackground"), sep(), at("deleteChat")),
+		submenu(L("View"), at("palette"), at("attention"), sep(), at("toggleSidebar"), at("toggleInspector"), sep(), at("makeTextBigger"), at("makeTextSmaller"), at("resetFontSize"), sep(), at("scrollToLatest"), sep(), at("fullScreen")),
+		submenu(L("Chat"), at("addBot"), at("renameChat"), at("pinChat"), muteMenu(at), at("unmuteChat"), sectionMenu(kind), at("hideChat"), at("newSkill"), sep(), at("stopResponding"), at("runInBackground"), sep(), at("clearChat"), at("deleteChat")),
 		submenu(L("Window"), &mygo.MenuItem{Role: mygo.RoleMinimize, Label: L("Minimize")}, &mygo.MenuItem{Role: mygo.RoleZoom, Label: L("Zoom")}),
 		submenu("Debug", at("simulateOffline"), at("replayMock"), sep(), at("showOnboarding")),
 		submenu(L("Help"), help...),

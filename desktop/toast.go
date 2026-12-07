@@ -43,6 +43,6 @@ func (t *toast) view(c *ui.Context, maxWidth float32) {
 		if t.isError {
 			ui.Row(c).TextColor(p.Orange).Children(func() { symbol(c, "exclamationmark.triangle.fill", 14, 1.8) })
 		}
-		ui.Text(c, t.text).FontSize(13).LineHeight(1.35).MaxLines(2).TextColor(p.ToastText)
+		ui.Text(c, t.text).FontSize(fontSize(c, 13)).LineHeight(1.35).MaxLines(2).TextColor(p.ToastText)
 	})
 }

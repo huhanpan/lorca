@@ -69,8 +69,9 @@ func (m *mainWindow) codingAgentsButton(c *ui.Context) {
 	holder.Children(func() {
 		button = hoverButton(c, hoverButtonOptions{Symbol: "chevron.left.forwardslash.chevron.right", Tooltip: L("Coding agents"), Label: L("Coding agents (%d)", working), Active: s.open})
 		if working > 0 {
-			ui.Row(c).Absolute().Top(-2).Right(-4).MinWidth(15).Height(15).Padding(0, 4).Radius(8).Justify(ui.Center).Background(p.Accent).PassThrough().Children(func() {
-				ui.Text(c, fmt.Sprint(working)).FontSize(10).FontWeight(600).TextColor(p.White).FontFeatures("tnum")
+			badgeH := scaledUp(c, 15)
+			ui.Row(c).Absolute().Top(-2).Right(-4).MinWidth(badgeH).Height(badgeH).Padding(0, 4).Radius(badgeH/2).Justify(ui.Center).Background(p.Accent).PassThrough().Children(func() {
+				ui.Text(c, fmt.Sprint(working)).FontSize(fontSize(c, 10)).FontWeight(600).TextColor(p.White).FontFeatures("tnum")
 			})
 		}
 	})
@@ -136,7 +137,7 @@ func (m *mainWindow) codingAgentsList(c *ui.Context) {
 	agents := store.AccountAgents()
 	c.After(2 * time.Second)
 	if len(agents) == 0 {
-		ui.Text(c, L("No coding agents")).Padding(16).FontSize(12.5).TextColor(p.Label2)
+		ui.Text(c, L("No coding agents")).Padding(16).FontSize(fontSize(c, 12.5)).TextColor(p.Label2)
 		return
 	}
 	ui.Scroll(c).MaxHeight(480).Padding(4, 6).Children(func() {
@@ -156,9 +157,9 @@ func (m *mainWindow) codingAgentsList(c *ui.Context) {
 			row.Children(func() {
 				ui.Row(c).Width(18).Padding(1, 0, 0, 0).Justify(ui.Center).Children(func() { agentStatusMark(c, agent) })
 				ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(1).Children(func() {
-					ui.Text(c, agent.Label()).FontSize(12.5).FontWeight(600).MaxLines(2)
-					ui.Text(c, listedAgentOwner(listed)).FontSize(11).TextColor(p.Label2).SingleLine()
-					ui.Text(c, listedAgentDetail(agent)).FontSize(11).TextColor(p.Label3).SingleLine()
+					ui.Text(c, agent.Label()).FontSize(fontSize(c, 12.5)).FontWeight(600).MaxLines(2)
+					ui.Text(c, listedAgentOwner(listed)).FontSize(fontSize(c, 11)).TextColor(p.Label2).SingleLine()
+					ui.Text(c, listedAgentDetail(agent)).FontSize(fontSize(c, 11)).TextColor(p.Label3).SingleLine()
 				})
 			})
 			if row.Clicked() {

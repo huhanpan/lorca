@@ -665,7 +665,7 @@ func (s *mcpSheet) formView(c *ui.Context) {
 					Disabled:    s.busy,
 					Label:       L("The server's JSON"),
 					Placeholder: "{\n  \"command\": \"npx\",\n  \"args\": [\"-y\", \"@modelcontextprotocol/server-memory\"]\n}",
-				}).Height(196).FontSize(11.5)
+				}).Height(196).FontSize(fontSize(c, 11.5))
 				if area.Changed() {
 					s.read(300*time.Millisecond, s.json)
 				}
@@ -759,7 +759,7 @@ func (s *mcpSheet) jsonNote(several []model.ParsedServer) string {
 func (s *mcpSheet) pairsRow(c *ui.Context, labelWidth float32, label, list string, pairs *[]model.Pair, namePlaceholder, valuePlaceholder, addTitle string) {
 	p := colors(c)
 	ui.Row(c).Gap(10).AlignItems(ui.Start).Children(func() {
-		text := ui.Text(c, label).Width(labelWidth).Shrink(0).FontSize(12).TextColor(p.Label2).SingleLine()
+		text := ui.Text(c, label).Width(labelWidth).Shrink(0).FontSize(fontSize(c, 12)).TextColor(p.Label2).SingleLine()
 		if len(*pairs) > 0 {
 			text.Padding(6, 0, 0, 0)
 		}
@@ -814,7 +814,7 @@ func (s *mcpSheet) pairsEditor(c *ui.Context, label, list string, pairs *[]model
 				}
 			})
 		}
-		add := ui.ButtonBase(c).AlignSelf(ui.Start).Gap(4).FontSize(12).FontWeight(500).TextColor(p.Accent).Label(addTitle).Cursor(ui.CursorPointer)
+		add := ui.ButtonBase(c).AlignSelf(ui.Start).Gap(4).FontSize(fontSize(c, 12)).FontWeight(500).TextColor(p.Accent).Label(addTitle).Cursor(ui.CursorPointer)
 		if s.busy {
 			add.Disabled(true)
 		}
@@ -865,7 +865,7 @@ func (s *mcpSheet) statusView(c *ui.Context) {
 				} else {
 					ui.Box(c).Size(7, 7).Radius(3.5).Shrink(0).Background(color)
 				}
-				ui.Text(c, text).Shrink(1).MinWidth(0).FontSize(12).TextAlign(ui.End).TextColor(color).Selectable()
+				ui.Text(c, text).Shrink(1).MinWidth(0).FontSize(fontSize(c, 12)).TextAlign(ui.End).TextColor(color).Selectable()
 			})
 			if server.Enabled && server.Problem == "" {
 				title := L("Reconnect")
@@ -885,7 +885,7 @@ func (s *mcpSheet) statusView(c *ui.Context) {
 			account := k.row(rowBox(c).Label(L("Account")))
 			account.Children(func() {
 				rowKey(c, L("Account"))
-				ui.Text(c, L("Signed in")).Grow(1).Shrink(1).MinWidth(0).FontSize(12).TextAlign(ui.End).TextColor(p.Green).SingleLine()
+				ui.Text(c, L("Signed in")).Grow(1).Shrink(1).MinWidth(0).FontSize(fontSize(c, 12)).TextAlign(ui.End).TextColor(p.Green).SingleLine()
 				if linkButton(c, L("Sign in again"), s.busy).Clicked() {
 					s.signIn()
 				}
@@ -920,12 +920,12 @@ func (s *mcpSheet) statusView(c *ui.Context) {
 					dim = 0.45
 				}
 				r.Children(func() {
-					ui.Text(c, tool.Name).Shrink(0).MaxWidthPercent(45).Font(monoFont).FontSize(11.5).FontWeight(600).SingleLine().Opacity(dim)
-					ui.Text(c, tool.Description).Grow(1).Shrink(1).MinWidth(0).FontSize(textCaption).TextColor(p.Label2).SingleLine().Opacity(dim)
+					ui.Text(c, tool.Name).Shrink(0).MaxWidthPercent(45).Font(monoFont).FontSize(fontSize(c, 11.5)).FontWeight(600).SingleLine().Opacity(dim)
+					ui.Text(c, tool.Description).Grow(1).Shrink(1).MinWidth(0).FontSize(fontSize(c, textCaption)).TextColor(p.Label2).SingleLine().Opacity(dim)
 					if tool.ReadOnly {
 						ui.Row(c).Shrink(0).Height(16).Padding(0, 6).Radius(8).Background(p.Chip).Opacity(dim).
 							Tooltip(L("It only reads, so it runs without Auto-review.")).Children(func() {
-							ui.Text(c, L("Reads only")).FontSize(10.5).TextColor(p.Label2).SingleLine()
+							ui.Text(c, L("Reads only")).FontSize(fontSize(c, 10.5)).TextColor(p.Label2).SingleLine()
 						})
 					}
 					on := !tool.Hidden

@@ -62,9 +62,9 @@ func taskRow(c *ui.Context, k *card, symbolName string, tint ui.Color, title, de
 	r.Children(func() {
 		ui.Row(c).Width(18).Justify(ui.Center).TextColor(tint).Children(func() { symbol(c, symbolName, 15, 1.8) })
 		ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(1).Children(func() {
-			ui.Text(c, title).FontSize(12.5).FontWeight(500).MaxLines(2)
+			ui.Text(c, title).FontSize(fontSize(c, 12.5)).FontWeight(500).MaxLines(2)
 			if detail != "" {
-				ui.Text(c, detail).FontSize(textCaption).TextColor(p.Label2).SingleLine()
+				ui.Text(c, detail).FontSize(fontSize(c, textCaption)).TextColor(p.Label2).SingleLine()
 			}
 		})
 	})

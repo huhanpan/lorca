@@ -158,13 +158,13 @@ func (w *appWindow) routineView(c *ui.Context, s *sheet, st *routineSheet, title
 		}
 		section(c, L("Task"), sectionCaption, nil, func(k *card) {
 			k.row(ui.Scroll(c).Height(96).Padding(8, 12).Children(func() {
-				ui.Text(c, routine.Prompt).FontSize(12).LineHeight(1.4).Selectable()
+				ui.Text(c, routine.Prompt).FontSize(fontSize(c, 12)).LineHeight(1.4).Selectable()
 			}))
 		})
 		if routine.HasCheck {
 			section(c, L("Check"), sectionCaption, nil, func(k *card) {
 				k.row(ui.ScrollBoth(c).Height(120).Padding(8, 12).Children(func() {
-					ui.Text(c, routine.Check).Font(monoFont).FontSize(11).LineHeight(1.45).NoWrap().Selectable()
+					ui.Text(c, routine.Check).Font(monoFont).FontSize(fontSize(c, 11)).LineHeight(1.45).NoWrap().Selectable()
 				}))
 			})
 		}

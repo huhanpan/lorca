@@ -248,8 +248,8 @@ func codingAgentRow(c *ui.Context, k *card, agent *model.AgentRun) bool {
 	r.Children(func() {
 		ui.Row(c).Width(18).Justify(ui.Center).Children(func() { agentStatusMark(c, agent) })
 		ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(1).Children(func() {
-			ui.Text(c, agent.Label()).FontSize(12.5).FontWeight(500).MaxLines(2)
-			ui.Text(c, agentRowDetail(agent)).FontSize(textCaption).TextColor(p.Label2).SingleLine()
+			ui.Text(c, agent.Label()).FontSize(fontSize(c, 12.5)).FontWeight(500).MaxLines(2)
+			ui.Text(c, agentRowDetail(agent)).FontSize(fontSize(c, textCaption)).TextColor(p.Label2).SingleLine()
 		})
 		ui.Row(c).Shrink(0).TextColor(p.Label3).Margin(0, -4, 0, 0).Children(func() { symbol(c, "chevron.right", 12, 2.2) })
 	})

@@ -50,6 +50,10 @@ func appearanceEntry() settingsEntry {
 	return entry(model.PaneGeneral, L("Appearance"), "", L("theme dark mode light mode system"))
 }
 
+func fontSizeEntry() settingsEntry {
+	return entry(model.PaneGeneral, L("Font Size"), "", L("text size scale zoom bigger smaller"))
+}
+
 func appLanguageEntry() settingsEntry {
 	return entry(model.PaneGeneral, L("App Language"), "", L("language locale english chinese translation"))
 }
@@ -174,7 +178,7 @@ func (s settingsEntry) matches(query string) bool {
 func entriesIn(pane model.SettingsPane, device *model.Device) []settingsEntry {
 	switch pane {
 	case model.PaneGeneral:
-		out := []settingsEntry{sendOnReturnEntry(), timestampsEntry(), appearanceEntry(), appLanguageEntry()}
+		out := []settingsEntry{sendOnReturnEntry(), timestampsEntry(), appearanceEntry(), fontSizeEntry(), appLanguageEntry()}
 		if updatesEnabled() {
 			out = append(out, versionEntry(), automaticChecksEntry(), automaticDownloadsEntry())
 		}

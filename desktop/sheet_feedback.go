@@ -79,8 +79,8 @@ func feedbackRow(c *ui.Context, k *card, symbolName, title, detail, tooltip stri
 	r.Children(func() {
 		ui.Row(c).Width(18).Justify(ui.Center).TextColor(p.Label2).Children(func() { symbol(c, symbolName, 15, 1.7) })
 		ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(1).Children(func() {
-			ui.Text(c, title).FontSize(12.5).FontWeight(500).SingleLine()
-			ui.Text(c, detail).FontSize(textCaption).TextColor(p.Label2).SingleLine()
+			ui.Text(c, title).FontSize(fontSize(c, 12.5)).FontWeight(500).SingleLine()
+			ui.Text(c, detail).FontSize(fontSize(c, textCaption)).TextColor(p.Label2).SingleLine()
 		})
 	})
 	return r
@@ -120,8 +120,8 @@ func feedbackDiff(c *ui.Context, k *card, diff string) {
 					text = " "
 				}
 				ui.Row(c.Key(i)).Gap(8).Padding(5, 12).AlignItems(ui.Start).Background(tint.Alpha(0.13)).Children(func() {
-					ui.Text(c, mark).Width(12).Shrink(0).Font(monoFont).FontSize(11).FontWeight(500).TextColor(tint).LineHeight(1.45)
-					ui.Text(c, text).Grow(1).Shrink(1).MinWidth(0).FontSize(12).LineHeight(1.4).Selectable()
+					ui.Text(c, mark).Width(12).Shrink(0).Font(monoFont).FontSize(fontSize(c, 11)).FontWeight(500).TextColor(tint).LineHeight(1.45)
+					ui.Text(c, text).Grow(1).Shrink(1).MinWidth(0).FontSize(fontSize(c, 12)).LineHeight(1.4).Selectable()
 				})
 			}
 		})
@@ -462,7 +462,7 @@ func (m *mainWindow) presentFeedbackSuggestion(botID string, f model.BotFeedback
 				}
 			},
 		}, func() {
-			ui.Text(c, suggestion.Explanation).FontSize(13).LineHeight(1.4).Selectable()
+			ui.Text(c, suggestion.Explanation).FontSize(fontSize(c, 13)).LineHeight(1.4).Selectable()
 			section(c, feedbackTargetKind(suggestion.Target.Kind), sectionCaption, nil, func(k *card) { feedbackDiff(c, k, suggestion.Diff) })
 			var notes []model.FeedbackNote
 			for _, id := range suggestion.Evidence {

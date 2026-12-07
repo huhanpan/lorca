@@ -175,8 +175,8 @@ func (s *budgetSheet) view(c *ui.Context, sh *sheet) {
 			ui.Row(c.Key("stopped")).Gap(10).Padding(10, 12).AlignItems(ui.Center).Background(p.BotBubble).Radius(9).Border(1, p.BotBubbleBorder).Children(func() {
 				ui.Row(c).TextColor(p.Orange).Children(func() { symbol(c, "exclamationmark.circle.fill", 17, 2) })
 				ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(2).Children(func() {
-					ui.Text(c, stopped.StoppedTitle()).FontSize(13).FontWeight(600)
-					ui.Text(c, stopped.StoppedDetail()).FontSize(12).TextColor(p.Label2).LineHeight(1.35)
+					ui.Text(c, stopped.StoppedTitle()).FontSize(fontSize(c, 13)).FontWeight(600)
+					ui.Text(c, stopped.StoppedDetail()).FontSize(fontSize(c, 12)).TextColor(p.Label2).LineHeight(1.35)
 				})
 				if pushButton(c, L("Resume"), pushOptions{Disabled: s.busy}).Clicked() {
 					s.resume(sh, *stopped)
@@ -195,12 +195,12 @@ func (s *budgetSheet) view(c *ui.Context, sh *sheet) {
 				{"connector_calls", L("Plugin calls"), "", &s.fields.ConnectorCalls},
 			} {
 				ui.Row(c.Key(field.key)).Gap(10).AlignItems(ui.Center).Children(func() {
-					ui.Text(c, field.label).Width(formLabelWidth).FontSize(12).TextColor(p.Label2).SingleLine()
+					ui.Text(c, field.label).Width(formLabelWidth).FontSize(fontSize(c, 12)).TextColor(p.Label2).SingleLine()
 					input := textField(c.Key("field"), field.value, fieldOptions{Label: field.label, Placeholder: L("No limit"), Disabled: s.busy}).Width(100).Shrink(0).TextAlign(ui.End)
 					if s.invalid == field.key && input.Changed() {
 						s.invalid, s.errorText = "", ""
 					}
-					ui.Text(c, field.unit).FontSize(12).TextColor(p.Label2).SingleLine()
+					ui.Text(c, field.unit).FontSize(fontSize(c, 12)).TextColor(p.Label2).SingleLine()
 					used, tint := "", p.Label2
 					if usage != nil {
 						used = budgetUsed(field.key, *usage)
@@ -208,12 +208,12 @@ func (s *budgetSheet) view(c *ui.Context, sh *sheet) {
 					if stopped != nil && stopped.Reached == field.key {
 						tint = p.Orange
 					}
-					ui.Text(c, used).Grow(1).MinWidth(0).TextAlign(ui.End).FontSize(12).TextColor(tint).SingleLine()
+					ui.Text(c, used).Grow(1).MinWidth(0).TextAlign(ui.End).FontSize(fontSize(c, 12)).TextColor(tint).SingleLine()
 				})
 			}
 		})
 		if s.errorText != "" {
-			ui.Text(c.Key("error"), s.errorText).FontSize(12).TextColor(p.Red).LineHeight(1.35)
+			ui.Text(c.Key("error"), s.errorText).FontSize(fontSize(c, 12)).TextColor(p.Red).LineHeight(1.35)
 		}
 	})
 	if result.Cancelled {

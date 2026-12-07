@@ -40,9 +40,9 @@ type hoverButtonOptions struct {
 // hoverButton is a borderless symbol button that fills a rounded rect under the pointer.
 func hoverButton(c *ui.Context, o hoverButtonOptions) ui.Element {
 	p := colors(c)
-	b := ui.ButtonBase(c).Height(28).MinWidth(28).Radius(6).Gap(5).Justify(ui.Center).TextColor(p.Label2)
+	b := ui.ButtonBase(c).Height(scaledUp(c, 28)).MinWidth(28).Radius(6).Gap(5).Justify(ui.Center).TextColor(p.Label2)
 	if o.Title != "" {
-		b.Padding(0, 8).FontSize(13)
+		b.Padding(0, 8).FontSize(fontSize(c, 13))
 	}
 	if label := firstNonEmpty(o.Label, o.Tooltip, o.Title); label != "" {
 		b.Label(label)
@@ -99,12 +99,12 @@ type pushOptions struct {
 // shadow, 24 tall, in the accent color for the default button.
 func pushButton(c *ui.Context, title string, o pushOptions) ui.Element {
 	p := colors(c)
-	b := ui.ButtonBase(c).Height(24).Padding(0, 12).Radius(6).Gap(5).Justify(ui.Center).FontSize(13).TextColor(p.Label).Label(title)
+	b := ui.ButtonBase(c).Height(scaledUp(c, 24)).Padding(0, 12).Radius(6).Gap(5).Justify(ui.Center).FontSize(fontSize(c, 13)).TextColor(p.Label).Label(title)
 	switch {
 	case o.Small:
-		b.Height(22).Padding(0, 10).FontSize(11.5).Radius(5)
+		b.Height(scaledUp(c, 22)).Padding(0, 10).FontSize(fontSize(c, 11.5)).Radius(5)
 	case o.Large:
-		b.Height(32).Padding(0, 18)
+		b.Height(scaledUp(c, 32)).Padding(0, 18)
 	}
 	fill := p.ButtonBG
 	// A disabled default button is a plain one, as on macOS; MyGo dims what is disabled.
@@ -146,7 +146,7 @@ func pushButton(c *ui.Context, title string, o pushOptions) ui.Element {
 // linkButton is a text button in the accent color, as the rows' Edit… and Change are.
 func linkButton(c *ui.Context, title string, disabled bool) ui.Element {
 	p := colors(c)
-	b := ui.ButtonBase(c).Gap(4).FontSize(12).FontWeight(500).TextColor(p.Accent).Label(title).Cursor(ui.CursorPointer)
+	b := ui.ButtonBase(c).Gap(4).FontSize(fontSize(c, 12)).FontWeight(500).TextColor(p.Accent).Label(title).Cursor(ui.CursorPointer)
 	if disabled {
 		b.Disabled(true)
 	}
@@ -240,13 +240,13 @@ func popUpButton(c *ui.Context, o popUp) (picked string, changed bool, extra str
 	chevrons := float32(12)
 	switch o.Style {
 	case popUpSettings:
-		b.Height(24).Padding(0, 4, 0, 9).Radius(8).FontSize(13)
+		b.Height(scaledUp(c, 24)).Padding(0, 4, 0, 9).Radius(8).FontSize(fontSize(c, 13))
 		if hovered {
 			b.Background(p.Hover)
 		}
 		chevrons = 11
 	case popUpBordered:
-		b.Height(24).Padding(0, 6, 0, 9).Radius(6).FontSize(12).Justify(ui.SpaceBetween)
+		b.Height(scaledUp(c, 24)).Padding(0, 6, 0, 9).Radius(6).FontSize(fontSize(c, 12)).Justify(ui.SpaceBetween)
 		fill := p.ButtonBG
 		if pressed {
 			fill = fill.Mix(p.Label, 0.08)
@@ -255,7 +255,7 @@ func popUpButton(c *ui.Context, o popUp) (picked string, changed bool, extra str
 		}
 		b.Background(fill)
 	case popUpPlain:
-		b.Height(28).Padding(0, 8, 0, 10).Radius(14).FontSize(13)
+		b.Height(scaledUp(c, 28)).Padding(0, 8, 0, 10).Radius(14).FontSize(fontSize(c, 13))
 		if hovered {
 			b.Background(p.Hover)
 		}
@@ -338,9 +338,9 @@ func fieldChrome(c *ui.Context, e ui.Element, focused, plain bool) {
 // textField is a one-line field; its Submitted is Return.
 func textField(c *ui.Context, value *string, o fieldOptions) ui.Element {
 	p := colors(c)
-	e := ui.TextInputBase(c, value).MinHeight(26).Padding(4, 8).FontSize(13).TextColor(p.Label)
+	e := ui.TextInputBase(c, value).MinHeight(scaledUp(c, 26)).Padding(4, 8).FontSize(fontSize(c, 13)).TextColor(p.Label)
 	if o.Mono {
-		e.Font(monoFont).FontSize(12)
+		e.Font(monoFont).FontSize(fontSize(c, 12))
 	}
 	if o.Secure {
 		e.Password()
@@ -370,11 +370,11 @@ func textField(c *ui.Context, value *string, o fieldOptions) ui.Element {
 // textArea is a field of several lines, `lines` high, which scrolls past them.
 func textArea(c *ui.Context, value *string, lines int, o fieldOptions) ui.Element {
 	p := colors(c)
-	e := ui.TextAreaBase(c, value).Padding(6, 8).FontSize(13).LineHeight(1.4).TextColor(p.Label)
-	size := float32(13)
+	size := fontSize(c, 13)
+	e := ui.TextAreaBase(c, value).Padding(6, 8).FontSize(size).LineHeight(1.4).TextColor(p.Label)
 	if o.Mono {
-		e.Font(monoFont).FontSize(12)
-		size = 12
+		size = fontSize(c, 12)
+		e.Font(monoFont).FontSize(size)
 	}
 	if lines > 0 {
 		e.Height(float32(lines)*size*1.4 + 12)
@@ -406,10 +406,10 @@ func searchField(c *ui.Context, value *string, placeholder string) ui.Element {
 		placeholder = L("Search")
 	}
 	var input ui.Element
-	box := ui.Row(c).Height(30).Gap(6).Padding(0, 8, 0, 10).Radius(15).Background(p.SearchBG).TextColor(p.Label2).Cursor(ui.CursorText)
+	box := ui.Row(c).Height(scaledUp(c, 30)).Gap(6).Padding(0, 8, 0, 10).Radius(scaledUp(c, 15)).Background(p.SearchBG).TextColor(p.Label2).Cursor(ui.CursorText)
 	box.Children(func() {
 		symbol(c, "magnifyingglass", 13, 2)
-		input = ui.TextInputBase(c, value).Grow(1).Shrink(1).MinWidth(0).FontSize(13).TextColor(p.Label).Placeholder(placeholder).Label(placeholder).FocusRing(false)
+		input = ui.TextInputBase(c, value).Grow(1).Shrink(1).MinWidth(0).FontSize(fontSize(c, 13)).TextColor(p.Label).Placeholder(placeholder).Label(placeholder).FocusRing(false)
 		if *value != "" {
 			if input.Shortcut(0, ui.KeyEscape) {
 				*value = ""
@@ -446,7 +446,7 @@ type copyOptions struct {
 // title into Copied. It reports the click.
 func copyButton(c *ui.Context, text string, o copyOptions) ui.Element {
 	p := colors(c)
-	b := ui.ButtonBase(c).Height(24).MinWidth(24).Gap(5).Justify(ui.Center).Radius(5)
+	b := ui.ButtonBase(c).Height(scaledUp(c, 24)).MinWidth(24).Gap(5).Justify(ui.Center).Radius(5)
 	copiedAt := ui.Local(b, "copied", func() time.Time { return time.Time{} })
 	if b.Clicked() {
 		mygo.Clipboard.WriteText(text)
@@ -457,7 +457,7 @@ func copyButton(c *ui.Context, text string, o copyOptions) ui.Element {
 		c.After(1500*time.Millisecond - c.Now().Sub(*copiedAt))
 	}
 	if o.Bordered {
-		b.Padding(0, 12).FontSize(13).TextColor(p.Label)
+		b.Padding(0, 12).FontSize(fontSize(c, 13)).TextColor(p.Label)
 		fill := p.ButtonBG
 		if b.Hovered() {
 			fill = fill.Mix(p.Label, 0.04)
@@ -501,7 +501,7 @@ func segmented(c *ui.Context, selected *int, label string, labels ...string) ui.
 	parts.Track.Children(func() {
 		for i, text := range labels {
 			// Each segment is as wide as its words.
-			seg := parts.Segment(i).Height(22).Padding(0, 10).Radius(5).FontSize(12).TextColor(p.Label).Justify(ui.Center).Shrink(0)
+			seg := parts.Segment(i).Height(scaledUp(c, 22)).Padding(0, 10).Radius(5).FontSize(fontSize(c, 12)).TextColor(p.Label).Justify(ui.Center).Shrink(0)
 			if i == *selected {
 				seg.Background(p.Popover).Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.12))
 			}
@@ -513,5 +513,5 @@ func segmented(c *ui.Context, selected *int, label string, labels ...string) ui.
 
 // caption is a small line of secondary text.
 func caption(c *ui.Context, text string) ui.Element {
-	return ui.Text(c, text).FontSize(textCaption).TextColor(colors(c).Label2)
+	return ui.Text(c, text).FontSize(fontSize(c, textCaption)).TextColor(colors(c).Label2)
 }

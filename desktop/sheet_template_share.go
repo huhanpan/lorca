@@ -134,14 +134,14 @@ func templateItemRow(c *ui.Context, k *card, item templateItem, selectable, sele
 			})
 		}
 		ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(2).Children(func() {
-			title := ui.Text(c, item.title).FontSize(13).LineHeight(1.25)
+			title := ui.Text(c, item.title).FontSize(fontSize(c, 13)).LineHeight(1.25)
 			if item.lines > 1 {
 				title.MaxLines(item.lines)
 			} else {
 				title.FontWeight(500).SingleLine()
 			}
 			if item.detail != "" {
-				ui.Text(c, item.detail).FontSize(textCaption).LineHeight(1.35).TextColor(p.Label2).SingleLine()
+				ui.Text(c, item.detail).FontSize(fontSize(c, textCaption)).LineHeight(1.35).TextColor(p.Label2).SingleLine()
 			}
 		})
 		if text, personal := templateFlags(item.flags); text != "" {
@@ -149,7 +149,7 @@ func templateItemRow(c *ui.Context, k *card, item templateItem, selectable, sele
 			if personal {
 				tint = p.Orange
 			}
-			ui.Text(c, text).Margin(2, 0, 0, 0).FontSize(10).FontWeight(500).TextColor(tint).SingleLine()
+			ui.Text(c, text).Margin(2, 0, 0, 0).FontSize(fontSize(c, 10)).FontWeight(500).TextColor(tint).SingleLine()
 		}
 	})
 	return r, clicked
@@ -232,7 +232,7 @@ func selectAll(c *ui.Context, items []templateItem, picked *[]string, disabled b
 	if all {
 		title = L("Deselect All")
 	}
-	b := ui.ButtonBase(c).Shrink(0).Padding(0, 6).FontSize(11).TextColor(p.Label2).Label(title).Cursor(ui.CursorPointer)
+	b := ui.ButtonBase(c).Shrink(0).Padding(0, 6).FontSize(fontSize(c, 11)).TextColor(p.Label2).Label(title).Cursor(ui.CursorPointer)
 	b.Children(func() { ui.Text(c, title).SingleLine() })
 	if b.Clicked() && !disabled {
 		*picked = nil
@@ -412,7 +412,7 @@ func (st *templateShareState) view(c *ui.Context, w *appWindow, s *sheet) {
 			if st.failed {
 				tint = p.Red
 			}
-			ui.Text(c, st.status).FontSize(11.5).LineHeight(1.4).TextColor(tint)
+			ui.Text(c, st.status).FontSize(fontSize(c, 11.5)).LineHeight(1.4).TextColor(tint)
 		}
 	})
 	switch {
@@ -526,7 +526,7 @@ func (st *templateShareState) export(w *appWindow, s *sheet) {
 func linkBox(c *ui.Context, url string, copiedAt *time.Time) {
 	p := colors(c)
 	ui.Row(c).Gap(8).Padding(4, 6, 4, 10).Radius(8).Background(p.Code).Children(func() {
-		ui.Text(c, url).Grow(1).Shrink(1).MinWidth(0).FontSize(12).SingleLine().Selectable().Tooltip(url)
+		ui.Text(c, url).Grow(1).Shrink(1).MinWidth(0).FontSize(fontSize(c, 12)).SingleLine().Selectable().Tooltip(url)
 		copied := !copiedAt.IsZero() && c.Now().Sub(*copiedAt) < 1500*time.Millisecond
 		if copied {
 			c.After(1500*time.Millisecond - c.Now().Sub(*copiedAt))

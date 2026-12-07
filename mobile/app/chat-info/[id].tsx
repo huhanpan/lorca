@@ -174,6 +174,27 @@ export default function ChatInfoScreen() {
     }
   }
 
+  function confirmClear() {
+    const bot = deletesBot(chat!);
+    alert(
+      t("Clear “{name}”?", { name: chatTitle(chat!) }),
+      bot
+        ? t("All messages in this chat are removed from every paired Device. The bot, its memory, and its routines stay.")
+        : t("All messages in this chat are removed from every paired Device."),
+      [
+        { text: t("Cancel"), style: "cancel" },
+        {
+          text: t("Clear Chat"),
+          style: "destructive",
+          onPress: () => {
+            engine.clearChat(chat!.id);
+            router.dismiss();
+          },
+        },
+      ],
+    );
+  }
+
   function confirmDelete() {
     const bot = deletesBot(chat!);
     alert(t("Delete “{name}”?", { name: chatTitle(chat!) }), bot ? t("The bot, its routines, and its chat are removed from every paired Device.") : t("The chat and its messages are removed from every paired Device."), [
@@ -634,6 +655,7 @@ export default function ChatInfoScreen() {
       </Section>
 
       <Section>
+        <Row title={t("Clear Chat")} icon="eraser" destructive onPress={confirmClear} />
         <Row title={deletesBot(chat) ? t("Delete Bot") : t("Delete Chat")} icon="trash" destructive onPress={confirmDelete} />
       </Section>
     </ScrollView>

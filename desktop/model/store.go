@@ -68,6 +68,7 @@ const (
 	EventMessageAdded
 	EventMessageChanged
 	EventMessageRemoved
+	EventChatCleared
 	EventRespondingChanged
 	// EventOlderMessagesLoaded is a page of older messages put ahead of the chat's first one.
 	EventOlderMessagesLoaded
@@ -694,6 +695,15 @@ func (s *Store) handle(name string, data json.RawMessage) {
 		delete(s.commandStarts, payload.MessageID)
 		s.emit(Event{Kind: EventMessageRemoved, ChatID: payload.ChatID, MessageID: payload.MessageID})
 		s.noteOutput(nil, payload.MessageID, payload.ChatID)
+
+	case "chat.cleared":
+		payload, ok := decode[struct {
+			ChatID string `json:"chat_id"`
+		}](data)
+		if !ok {
+			return
+		}
+		s.clearChatLocal(payload.ChatID)
 
 	case "chat.removed":
 		payload, ok := decode[struct {
@@ -2477,6 +2487,72 @@ func (s *Store) DeleteChat(id string) {
 	delete(s.thinkingBots, id)
 	s.emit(Event{Kind: EventChatsChanged})
 	s.perform("chats.delete", map[string]any{"chat_id": id})
+}
+
+// ClearChat removes every message in a chat while keeping the chat, its bots, their memory,
+// routines, skills, tasks, and shared project context.
+func (s *Store) ClearChat(id string) {
+	if s.Chat(id) == nil {
+		return
+	}
+	if s.replies != nil {
+		s.replies.cancel(id)
+	}
+	s.clearChatLocal(id)
+	s.perform("chats.clear", map[string]any{"chat_id": id})
+}
+
+func (s *Store) clearChatLocal(id string) {
+	chat := s.Chat(id)
+	if chat == nil {
+		return
+	}
+	for _, m := range chat.Messages {
+		delete(s.commandStarts, m.ID)
+	}
+	chat.Messages = nil
+	chat.HasMore = false
+	chat.UnreadCount = 0
+	if chat.Usage != nil {
+		usage := *chat.Usage
+		usage.ContextTokens = 0
+		usage.ContextEstimated = false
+		chat.Usage = &usage
+	}
+	s.runningJobs = slices.DeleteFunc(s.runningJobs, func(job runningJob) bool {
+		if job.chatID == id {
+			delete(s.jobStarts, job.id)
+			return true
+		}
+		return false
+	})
+	delete(s.retryNotes, id)
+	delete(s.thinkingBots, id)
+	delete(s.outputMessages, id)
+	delete(s.staleOutputs, id)
+	s.emit(Event{Kind: EventChatCleared, ChatID: id})
+	s.emit(Event{Kind: EventChatChanged, ChatID: id})
+	s.emit(Event{Kind: EventChatsChanged})
+	s.emit(Event{Kind: EventOutputsChanged, ChatID: id})
+	s.refreshAccountAgents()
+}
+
+// DeleteMessage removes one message from a chat on this Device and paired Devices.
+func (s *Store) DeleteMessage(chatID, messageID string) {
+	chat := s.Chat(chatID)
+	if chat == nil {
+		return
+	}
+	message := chat.Message(messageID)
+	if message == nil || message.State.Kind == StateStreaming {
+		return
+	}
+	chat.Messages = slices.DeleteFunc(slices.Clone(chat.Messages), func(m *Message) bool { return m.ID == messageID })
+	delete(s.commandStarts, messageID)
+	s.emit(Event{Kind: EventMessageRemoved, ChatID: chatID, MessageID: messageID})
+	s.noteOutput(nil, messageID, chatID)
+	s.refreshAccountAgents()
+	s.perform("chats.delete_message", map[string]any{"chat_id": chatID, "message_id": messageID})
 }
 
 func (s *Store) TogglePin(id string) {

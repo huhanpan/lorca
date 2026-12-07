@@ -39,11 +39,11 @@ func pickerBotRow(c *ui.Context, k *card, bot *model.Bot, selected, enabled bool
 			runnerName = runner.Name
 		}
 		ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(1).Children(func() {
-			ui.Text(c, bot.Name).FontSize(12.5).FontWeight(500).SingleLine()
-			ui.Text(c, model.ProviderName(bot.Provider, store.Providers)+" · "+runnerName).FontSize(textCaption).TextColor(p.Label2).SingleLine()
+			ui.Text(c, bot.Name).FontSize(fontSize(c, 12.5)).FontWeight(500).SingleLine()
+			ui.Text(c, model.ProviderName(bot.Provider, store.Providers)+" · "+runnerName).FontSize(fontSize(c, textCaption)).TextColor(p.Label2).SingleLine()
 		})
 		if runner != nil && runner.Status == model.StatusOffline {
-			ui.Text(c, L("offline")).FontSize(10).FontWeight(500).TextColor(p.Orange)
+			ui.Text(c, L("offline")).FontSize(fontSize(c, 10)).FontWeight(500).TextColor(p.Orange)
 		}
 	})
 	return clicked

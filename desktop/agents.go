@@ -38,7 +38,7 @@ func agentMarker(c *ui.Context, lead, kind, title, text, full string, tint *ui.C
 	first := firstLineOf(text)
 	clicked := false
 	ui.Row(c).Padding(top, horizontalInset, 0, horizontalInset).Justify(ui.Center).Children(func() {
-		marker := ui.Row(c).Gap(5).MaxWidthPercent(100).MinWidth(0).Padding(3, 9).Radius(12).FontSize(11.5).TextColor(p.Label2).
+		marker := ui.Row(c).Gap(5).MaxWidthPercent(100).MinWidth(0).Padding(3, 9).Radius(12).FontSize(fontSize(c, 11.5)).TextColor(p.Label2).
 			Label(agentMarkerText(lead, title, text)).Role(ui.RoleButton).Cursor(ui.CursorPointer)
 		if full != "" {
 			marker.Tooltip(firstLineOf(full))
@@ -374,7 +374,7 @@ func (t *agentPage) composer(c *ui.Context, agent *model.AgentRun) {
 			Background(p.ComposerField).Cursor(ui.CursorText)
 		field.Children(func() {
 			ui.Box(c.Key("text")).Grow(1).Shrink(1).MinWidth(0).Padding(0, 0, 3, 0).Children(func() {
-				input := ui.TextAreaBase(c, &t.draft).Lines(1, 6).Padding(4, 0).FontSize(textMessage).FixedLineHeight(19).
+				input := ui.TextAreaBase(c, &t.draft).Lines(1, 6).Padding(4, 0).FontSize(fontSize(c, textMessage)).FixedLineHeight(fontSize(c, 19)).
 					TextColor(p.Label).Placeholder(placeholder).Label(placeholder).FocusRing(false).Disabled(!enabled)
 				composing := input.Composing()
 				input.HandleInput(func(ev ui.InputEvent) bool {
@@ -418,9 +418,9 @@ func (t *agentPage) composer(c *ui.Context, agent *model.AgentRun) {
 		}
 		switch {
 		case t.sendErr != "":
-			ui.Text(c, L("Not sent: %@", t.sendErr)).FontSize(11.5).LineHeight(1.35).TextColor(p.Red).Padding(0, 12).Selectable()
+			ui.Text(c, L("Not sent: %@", t.sendErr)).FontSize(fontSize(c, 11.5)).LineHeight(1.35).TextColor(p.Red).Padding(0, 12).Selectable()
 		case hint != "":
-			ui.Text(c, hint).FontSize(11.5).LineHeight(1.35).TextColor(p.Label3).Padding(0, 12)
+			ui.Text(c, hint).FontSize(fontSize(c, 11.5)).LineHeight(1.35).TextColor(p.Label3).Padding(0, 12)
 		}
 	})
 }
@@ -439,8 +439,8 @@ func (t *agentPage) view(c *ui.Context, s *sheet, w *appWindow) {
 		ui.Row(c).Gap(10).AlignItems(ui.Start).Padding(18, 20, 14, 20).Children(func() {
 			ui.Row(c).Size(22, 22).Center().TextColor(p.Label).Margin(1, 0, 0, 0).Children(func() { agentLogo(c, agent.Kind, 20) })
 			ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(2).Children(func() {
-				ui.Text(c, agent.Label()).FontSize(15).FontWeight(600).LineHeight(1.3).MaxLines(2).Tooltip(agent.Label())
-				ui.Text(c, t.subtitle(agent)).FontSize(12).TextColor(p.Label2).SingleLine()
+				ui.Text(c, agent.Label()).FontSize(fontSize(c, 15)).FontWeight(600).LineHeight(1.3).MaxLines(2).Tooltip(agent.Label())
+				ui.Text(c, t.subtitle(agent)).FontSize(fontSize(c, 12)).TextColor(p.Label2).SingleLine()
 			})
 			ui.Row(c).Gap(8).Shrink(0).Children(func() {
 				if pr := agent.PullNumber(); pr != "" {
@@ -487,12 +487,12 @@ func agentFooter(c *ui.Context, agent *model.AgentRun) {
 			ui.Span{Text: "+" + strconv.Itoa(changes.Added), Color: p.Green, Weight: 500},
 			ui.Span{Text: " −" + strconv.Itoa(changes.Removed), Color: p.Red, Weight: 500},
 			ui.Span{Text: " " + files, Color: p.Label2},
-		).FontSize(12).SingleLine().Shrink(0)
+		).FontSize(fontSize(c, 12)).SingleLine().Shrink(0)
 	}
 	if agent.Branch != "" {
 		ui.Row(c).Gap(4).Shrink(1).MinWidth(0).TextColor(p.Label2).Tooltip(agent.Folder).Children(func() {
 			symbol(c, "arrow.triangle.branch", 12, 2)
-			ui.Text(c, agent.Branch).Font(monoFont).FontSize(11.5).SingleLine().Shrink(1).MinWidth(0)
+			ui.Text(c, agent.Branch).Font(monoFont).FontSize(fontSize(c, 11.5)).SingleLine().Shrink(1).MinWidth(0)
 		})
 	}
 }
@@ -643,7 +643,7 @@ func stepLine(c *ui.Context, spans []ui.Span, label string, running, expandable,
 		if running {
 			spinner(c, 11)
 		}
-		ui.RichText(c, spans...).FontSize(size).SingleLine().Shrink(1).MinWidth(0)
+		ui.RichText(c, spans...).FontSize(fontSize(c, size)).SingleLine().Shrink(1).MinWidth(0)
 		if expandable {
 			name := "chevron.right"
 			if open {
@@ -660,14 +660,14 @@ func (t *agentPage) transcript(c *ui.Context) {
 	p := colors(c)
 	switch {
 	case len(t.items) == 0 && len(t.queued) == 0 && t.err != "":
-		ui.Text(c, t.err).FontSize(12).TextColor(p.Label2).Selectable()
+		ui.Text(c, t.err).FontSize(fontSize(c, 12)).TextColor(p.Label2).Selectable()
 		return
 	case len(t.items) == 0 && len(t.queued) == 0:
 		words := L("Loading…")
 		if t.loaded {
 			words = L("Nothing yet")
 		}
-		ui.Text(c, words).FontSize(12).TextColor(p.Label2)
+		ui.Text(c, words).FontSize(fontSize(c, 12)).TextColor(p.Label2)
 		return
 	}
 	steps := agentSteps(t.items)
@@ -748,7 +748,7 @@ func (t *agentPage) step(c *ui.Context, step agentStep, first bool) {
 	case item.Kind == "prompt":
 		agentPromptCard(c, t.promptAuthor(item.From), item.Text, item.From == "user", "", open, toggle)
 	case item.Kind == "status":
-		ui.Text(c, item.Text).FontSize(11.5).TextColor(p.Label3).Selectable()
+		ui.Text(c, item.Text).FontSize(fontSize(c, 11.5)).TextColor(p.Label3).Selectable()
 	case item.Kind == "thought":
 		text := Lc("Thought", "coding agent")
 		if item.Seconds != nil {
@@ -759,7 +759,7 @@ func (t *agentPage) step(c *ui.Context, step agentStep, first bool) {
 			toggle()
 		}
 		if expandable && open {
-			ui.Text(c, item.Text).Padding(2, 0, 0, 14).FontSize(12).LineHeight(1.45).TextColor(p.Label2).Selectable()
+			ui.Text(c, item.Text).Padding(2, 0, 0, 14).FontSize(fontSize(c, 12)).LineHeight(1.45).TextColor(p.Label2).Selectable()
 		}
 	case item.Kind == "text":
 		markdownView(c, item.Text, markdownOptions{Size: 13})
@@ -775,14 +775,14 @@ func (t *agentPage) step(c *ui.Context, step agentStep, first bool) {
 				}
 				ui.Row(c.Key(i)).Gap(8).AlignItems(ui.Start).Children(func() {
 					ui.Row(c).Size(14, 17).Center().TextColor(tint).Children(func() { symbol(c, name, 14, 2) })
-					ui.Text(c, entry.Text).Grow(1).Shrink(1).MinWidth(0).FontSize(12.5).LineHeight(1.35).TextColor(text)
+					ui.Text(c, entry.Text).Grow(1).Shrink(1).MinWidth(0).FontSize(fontSize(c, 12.5)).LineHeight(1.35).TextColor(text)
 				})
 			}
 		})
 	case item.Kind == "error":
 		ui.Row(c).Gap(6).AlignItems(ui.Start).TextColor(p.Red).Children(func() {
 			ui.Row(c).Size(14, 17).Center().Children(func() { symbol(c, "exclamationmark.triangle", 13, 2) })
-			ui.Text(c, item.Text).Grow(1).Shrink(1).MinWidth(0).FontSize(12.5).LineHeight(1.35).Selectable()
+			ui.Text(c, item.Text).Grow(1).Shrink(1).MinWidth(0).FontSize(fontSize(c, 12.5)).LineHeight(1.35).Selectable()
 		})
 	}
 }
@@ -799,12 +799,12 @@ func agentPromptCard(c *ui.Context, author, text string, mine bool, queued strin
 	}
 	card.Children(func() {
 		ui.Row(c).Gap(6).Children(func() {
-			ui.Text(c, author).FontSize(textCaption).FontWeight(600).TextColor(p.Label3)
+			ui.Text(c, author).FontSize(fontSize(c, textCaption)).FontWeight(600).TextColor(p.Label3)
 			if queued != "" {
-				ui.Text(c, "· "+L("Queued")).FontSize(textCaption).TextColor(p.Label3).Tooltip(queued)
+				ui.Text(c, "· "+L("Queued")).FontSize(fontSize(c, textCaption)).TextColor(p.Label3).Tooltip(queued)
 			}
 		})
-		body := ui.Text(c, text).FontSize(12.5).LineHeight(1.4).Selectable()
+		body := ui.Text(c, text).FontSize(fontSize(c, 12.5)).LineHeight(1.4).Selectable()
 		if long && !open {
 			body.MaxLines(6)
 		}

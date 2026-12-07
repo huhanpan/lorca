@@ -254,7 +254,7 @@ func (st *templateImportState) view(c *ui.Context, w *appWindow, s *sheet) {
 				if st.failed {
 					tint = p.Red
 				}
-				ui.Text(c, text).FontSize(11.5).LineHeight(1.4).TextColor(tint)
+				ui.Text(c, text).FontSize(fontSize(c, 11.5)).LineHeight(1.4).TextColor(tint)
 			}
 			return
 		}
@@ -295,7 +295,7 @@ func (st *templateImportState) view(c *ui.Context, w *appWindow, s *sheet) {
 						if runner := st.runner(); runner != nil {
 							name = runner.Name
 						}
-						ui.Text(c, L("Not on %@", name)).Padding(4, 0).FontSize(13).TextColor(p.Orange).SingleLine()
+						ui.Text(c, L("Not on %@", name)).Padding(4, 0).FontSize(fontSize(c, 13)).TextColor(p.Orange).SingleLine()
 						return
 					}
 					var options []popUpOption
@@ -326,7 +326,7 @@ func (st *templateImportState) view(c *ui.Context, w *appWindow, s *sheet) {
 			} else if warning {
 				tint = p.Orange
 			}
-			ui.Text(c, text).FontSize(11.5).LineHeight(1.4).TextColor(tint)
+			ui.Text(c, text).FontSize(fontSize(c, 11.5)).LineHeight(1.4).TextColor(tint)
 		}
 	})
 	switch {

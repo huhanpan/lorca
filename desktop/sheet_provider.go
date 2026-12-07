@@ -39,7 +39,7 @@ func providerStatusLine(c *ui.Context, status *providerStatus) {
 		if status.spinning {
 			spinner(c, 14)
 		}
-		ui.Text(c, status.text).Grow(1).Shrink(1).MinWidth(0).FontSize(textCaption).LineHeight(1.4).TextColor(p.tone(status.tone)).Selectable()
+		ui.Text(c, status.text).Grow(1).Shrink(1).MinWidth(0).FontSize(fontSize(c, textCaption)).LineHeight(1.4).TextColor(p.tone(status.tone)).Selectable()
 	})
 }
 
@@ -50,7 +50,7 @@ func providerNote(c *ui.Context, text string, tint *ui.Color) ui.Element {
 	if tint != nil {
 		color = *tint
 	}
-	return ui.Text(c, text).FontSize(textCaption).LineHeight(1.4).TextColor(color)
+	return ui.Text(c, text).FontSize(fontSize(c, textCaption)).LineHeight(1.4).TextColor(color)
 }
 
 // mcpFormLabelWidth is a form's label column: as wide as the widest of its labels, whichever show,
@@ -58,7 +58,7 @@ func providerNote(c *ui.Context, text string, tint *ui.Color) ui.Element {
 func mcpFormLabelWidth(c *ui.Context, labels ...string) float32 {
 	width := float32(0)
 	for _, label := range labels {
-		w, _ := c.MeasureText(0, ui.Span{Text: label, Size: 12})
+		w, _ := c.MeasureText(0, ui.Span{Text: label, Size: fontSize(c, 12)})
 		width = max(width, w)
 	}
 	return float32(math.Ceil(float64(width))) + 1
@@ -68,7 +68,7 @@ func mcpFormLabelWidth(c *ui.Context, labels ...string) float32 {
 func providerFormRow(c *ui.Context, labelWidth float32, label string, control func()) ui.Element {
 	p := colors(c)
 	return ui.Row(c).Gap(10).Children(func() {
-		ui.Text(c, label).Width(labelWidth).Shrink(0).FontSize(12).TextColor(p.Label2).SingleLine()
+		ui.Text(c, label).Width(labelWidth).Shrink(0).FontSize(fontSize(c, 12)).TextColor(p.Label2).SingleLine()
 		ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Children(control)
 	})
 }
@@ -552,13 +552,13 @@ func (s *providerCustomSheet) modelsView(c *ui.Context) {
 	isEmpty := adding == "" && len(rows) == 0
 	ui.Column(c).Gap(8).Children(func() {
 		ui.Row(c).Gap(6).Margin(0, 0, -2, 0).Children(func() {
-			ui.Text(c, L("Models")).FontSize(12).FontWeight(600)
+			ui.Text(c, L("Models")).FontSize(fontSize(c, 12)).FontWeight(600)
 			// With rows on screen, a failure reads here instead of in the list.
 			note := ""
 			if s.listing == providerFailed && !isEmpty {
 				note = s.failure
 			}
-			text := ui.Text(c, note).Grow(1).Shrink(1).MinWidth(0).FontSize(textCaption).TextColor(p.Label2).TextAlign(ui.End).SingleLine()
+			text := ui.Text(c, note).Grow(1).Shrink(1).MinWidth(0).FontSize(fontSize(c, textCaption)).TextColor(p.Label2).TextAlign(ui.End).SingleLine()
 			if note != "" {
 				text.Tooltip(note)
 			}
@@ -577,7 +577,7 @@ func (s *providerCustomSheet) modelsView(c *ui.Context) {
 					b := ui.ButtonBase(c).Height(34).Padding(0, 10).Gap(6).Justify(ui.Start).TextColor(p.Accent).Label(title).Disabled(s.busy)
 					b.Children(func() {
 						symbol(c, "plus.circle.fill", 14, 2).Shrink(0)
-						ui.Text(c, title).FontSize(13).SingleLine().Shrink(1).MinWidth(0)
+						ui.Text(c, title).FontSize(fontSize(c, 13)).SingleLine().Shrink(1).MinWidth(0)
 					})
 					if b.Clicked() {
 						s.add(adding)
@@ -594,7 +594,7 @@ func (s *providerCustomSheet) modelsView(c *ui.Context) {
 						if s.listing == providerLoading {
 							spinner(c, 14)
 						}
-						ui.Text(c, message).FontSize(textCaption).LineHeight(1.4).TextColor(p.Label2).TextAlign(ui.Center)
+						ui.Text(c, message).FontSize(fontSize(c, textCaption)).LineHeight(1.4).TextColor(p.Label2).TextAlign(ui.Center)
 					})
 				}
 			}
@@ -606,12 +606,12 @@ func (s *providerCustomSheet) modelsView(c *ui.Context) {
 			if len(picked) > 0 {
 				count = L("%d selected", len(picked))
 			}
-			ui.Text(c, count).FontSize(textCaption).TextColor(p.Label2)
+			ui.Text(c, count).FontSize(fontSize(c, textCaption)).TextColor(p.Label2)
 			if len(picked) == 0 {
 				return
 			}
 			ui.Row(c).Gap(6).MinWidth(0).Children(func() {
-				ui.Text(c, L("Default")).FontSize(textCaption).TextColor(p.Label2)
+				ui.Text(c, L("Default")).FontSize(fontSize(c, textCaption)).TextColor(p.Label2)
 				options := make([]popUpOption, 0, len(picked))
 				for _, each := range picked {
 					options = append(options, popUpOption{Value: each.ID, Label: each.DisplayName()})
@@ -640,14 +640,14 @@ func providerModelRow(c *ui.Context, each model.CustomModel, checked, disabled b
 				box.Background(p.Field).Border(1, p.Label3)
 			}
 			ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Children(func() {
-				ui.Text(c, name).FontSize(13).TextColor(p.Label).SingleLine()
+				ui.Text(c, name).FontSize(fontSize(c, 13)).TextColor(p.Label).SingleLine()
 				if name != each.ID {
-					ui.Text(c, each.ID).FontSize(11).TextColor(p.Label2).SingleLine()
+					ui.Text(c, each.ID).FontSize(fontSize(c, 11)).TextColor(p.Label2).SingleLine()
 				}
 			})
 			if each.ContextWindow > 0 {
 				tokens := model.Tokens(each.ContextWindow)
-				ui.Text(c, tokens).Shrink(0).Margin(0, 0, 0, 8).FontSize(11).FontFeatures("tnum").TextColor(p.Label2).
+				ui.Text(c, tokens).Shrink(0).Margin(0, 0, 0, 8).FontSize(fontSize(c, 11)).FontFeatures("tnum").TextColor(p.Label2).
 					Tooltip(L("Context window: %@ tokens", tokens))
 			}
 			if each.Images != nil && *each.Images {
@@ -834,12 +834,12 @@ func (s *providerConnectSheet) view(c *ui.Context, sh *sheet) {
 			providerNote(c, flow+" "+model.SignInRequirement(kind), nil)
 		} else {
 			ui.Column(c).Gap(5).Children(func() {
-				ui.Text(c, L("API key")).FontSize(textCaption).TextColor(p.Label2)
+				ui.Text(c, L("API key")).FontSize(fontSize(c, textCaption)).TextColor(p.Label2)
 				providerKeyField(c, &s.key, model.KeyPlaceholder(kind), s.busy, true)
 			})
 			ui.Column(c).Gap(4).Children(func() {
 				ui.Column(c).Gap(5).Children(func() {
-					ui.Text(c, L("API base URL")).FontSize(textCaption).TextColor(p.Label2)
+					ui.Text(c, L("API base URL")).FontSize(fontSize(c, textCaption)).TextColor(p.Label2)
 					textField(c, &s.baseURL, fieldOptions{Placeholder: model.DefaultBaseURL(kind), Mono: true, Disabled: s.busy, Label: L("API base URL")})
 				})
 				providerNote(c, L("Leave empty to use %@’s API.", name), nil)

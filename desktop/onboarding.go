@@ -522,7 +522,7 @@ func (o *onboardingWindow) centered(c *ui.Context, content func()) {
 
 // onboardingLede is the centered paragraph under a centered step's title.
 func onboardingLede(c *ui.Context, text string) {
-	ui.Text(c, text).Width(420).MaxWidthPercent(100).FontSize(13).LineHeight(1.45).TextColor(colors(c).Label2).TextAlign(ui.Center)
+	ui.Text(c, text).Width(420).MaxWidthPercent(100).FontSize(fontSize(c, 13)).LineHeight(1.45).TextColor(colors(c).Label2).TextAlign(ui.Center)
 }
 
 func (o *onboardingWindow) welcome(c *ui.Context) *onboardingButton {
@@ -533,7 +533,7 @@ func (o *onboardingWindow) welcome(c *ui.Context) *onboardingButton {
 				ui.Image(c, icon).Size(96, 96)
 			}
 		})
-		ui.Text(c, appName()).FontSize(30).FontWeight(700)
+		ui.Text(c, appName()).FontSize(fontSize(c, 30)).FontWeight(700)
 		onboardingLede(c, L("Bots that run on computers you own. Your identity is a key pair on this computer — no account, no server that can read your chats."))
 		ui.Column(c).Gap(10).Margin(16, 0, 0, 0).Children(func() {
 			if pushButton(c, create.title, pushOptions{Kind: buttonPrimary, Large: true}).Width(280).Clicked() {
@@ -565,8 +565,8 @@ type onboardingStepOptions struct {
 func (o *onboardingWindow) stepLayout(c *ui.Context, s onboardingStepOptions, body func()) {
 	p := colors(c)
 	ui.Column(c).Gap(6).Padding(12, 0, 0, 0).Children(func() {
-		ui.Text(c, s.title).FontSize(22).FontWeight(600)
-		ui.Text(c, s.subtitle).FontSize(12.5).LineHeight(1.45).TextColor(p.Label2)
+		ui.Text(c, s.title).FontSize(fontSize(c, 22)).FontWeight(600)
+		ui.Text(c, s.subtitle).FontSize(fontSize(c, 12.5)).LineHeight(1.45).TextColor(p.Label2)
 	})
 	ui.Column(c).Grow(1).MinHeight(0).Margin(26, 0, 0, 0).AlignItems(ui.Start).Children(body)
 	ui.Row(c).Justify(ui.End).Gap(10).Margin(20, 0, 0, 0).Children(func() {
@@ -595,8 +595,8 @@ func phraseGrid(c *ui.Context, phrase []string) {
 	ui.Grid(c).Selectable().ColumnTracks(tracks...).Gap(8).Children(func() {
 		for i, word := range phrase {
 			ui.Row(c).Height(34).Gap(2).Padding(0, 0, 0, 8).Radius(7).Background(p.Code).Children(func() {
-				ui.Text(c, strconv.Itoa(i+1)).Width(16).FontSize(10).TextColor(p.Label3).FontFeatures("tnum").SingleLine().Unselectable()
-				ui.Text(c, word).Font(monoFont).FontSize(13).FontWeight(500).SingleLine()
+				ui.Text(c, strconv.Itoa(i+1)).Width(16).FontSize(fontSize(c, 10)).TextColor(p.Label3).FontFeatures("tnum").SingleLine().Unselectable()
+				ui.Text(c, word).Font(monoFont).FontSize(fontSize(c, 13)).FontWeight(500).SingleLine()
 			})
 		}
 	})
@@ -619,7 +619,7 @@ func (o *onboardingWindow) createStep(c *ui.Context) *onboardingButton {
 		ui.Column(c).AlignItems(ui.Start).Gap(16).Children(func() {
 			phraseGrid(c, o.phrase)
 			copyButton(c, strings.Join(o.phrase, " "), copyOptions{Title: L("Copy Phrase"), Bordered: true})
-			ui.Checkbox(c, &o.savedPhrase, L("I wrote this phrase down somewhere safe")).Gap(7).FontSize(13)
+			ui.Checkbox(c, &o.savedPhrase, L("I wrote this phrase down somewhere safe")).Gap(7).FontSize(fontSize(c, 13))
 		})
 	})
 	return &next
@@ -660,7 +660,7 @@ func (o *onboardingWindow) joinStep(c *ui.Context, s onboardingJoinStep) *onboar
 			if o.status != nil {
 				note, color = o.status.text, o.statusColor(c)
 			}
-			ui.Text(c, note).FontSize(textCaption).LineHeight(1.4).TextColor(color)
+			ui.Text(c, note).FontSize(fontSize(c, textCaption)).LineHeight(1.4).TextColor(color)
 		})
 	})
 	return &next
@@ -683,7 +683,7 @@ func (o *onboardingWindow) card(c *ui.Context, content func()) {
 // every control the same width. A label `top` sits by the control's first line.
 func (o *onboardingWindow) formRow(c *ui.Context, label string, top bool, control func()) {
 	p := colors(c)
-	l := ui.Text(c, label).FontSize(12).FontWeight(500).TextColor(p.Label2).TextAlign(ui.End)
+	l := ui.Text(c, label).FontSize(fontSize(c, 12)).FontWeight(500).TextColor(p.Label2).TextAlign(ui.End)
 	if top {
 		l.AlignSelf(ui.Start).Padding(6, 0, 0, 0)
 	}
@@ -803,7 +803,7 @@ func (o *onboardingWindow) providerRows(c *ui.Context, next onboardingButton) {
 		switch {
 		case o.custom:
 			ui.Text(c, L("Any server that speaks OpenAI’s or Anthropic’s API, such as a gateway or a model server on your network. Set up its address, key, and models next.")).
-				FontSize(12).LineHeight(1.4).TextColor(p.Label2)
+				FontSize(fontSize(c, 12)).LineHeight(1.4).TextColor(p.Label2)
 		case apiKey:
 			ui.Box(c.Key("key:" + kind)).Grow(1).Children(func() {
 				if textField(c, &o.apiKey, fieldOptions{Placeholder: model.KeyPlaceholder(kind), Secure: true, Mono: true, Disabled: checking, Label: L("API key")}).Submitted() && !next.disabled {
@@ -811,7 +811,7 @@ func (o *onboardingWindow) providerRows(c *ui.Context, next onboardingButton) {
 				}
 			})
 		default:
-			ui.Text(c, L("Your browser opens a %@ sign-in when you continue. %@", name, model.SignInRequirement(kind))).FontSize(12).LineHeight(1.4).TextColor(p.Label2)
+			ui.Text(c, L("Your browser opens a %@ sign-in when you continue. %@", name, model.SignInRequirement(kind))).FontSize(fontSize(c, 12)).LineHeight(1.4).TextColor(p.Label2)
 		}
 	})
 	note, color := L("Tokens from the sign-in are shared with your paired Devices, encrypted."), p.Label3
@@ -824,7 +824,7 @@ func (o *onboardingWindow) providerRows(c *ui.Context, next onboardingButton) {
 		note = L("The key is checked against %@ and shared with your paired Devices, encrypted.", name)
 	}
 	o.formRow(c, "", false, func() {
-		ui.Text(c, note).FontSize(textCaption).LineHeight(1.4).TextColor(color)
+		ui.Text(c, note).FontSize(fontSize(c, textCaption)).LineHeight(1.4).TextColor(color)
 	})
 }
 
@@ -853,7 +853,7 @@ func (o *onboardingWindow) doneStep(c *ui.Context) *onboardingButton {
 	open := onboardingButton{title: L("Open Lorca"), run: app.endOnboarding}
 	o.centered(c, func() {
 		ui.Row(c).Margin(0, 0, 6, 0).TextColor(p.Green).Children(func() { symbol(c, "checkmark.circle.fill", 56, 1.6) })
-		ui.Text(c, title).FontSize(22).FontWeight(600).TextAlign(ui.Center)
+		ui.Text(c, title).FontSize(fontSize(c, 22)).FontWeight(600).TextAlign(ui.Center)
 		onboardingLede(c, lede)
 		ui.Column(c).Gap(10).Margin(12, 0, 0, 0).Children(func() {
 			if pushButton(c, open.title, pushOptions{Kind: buttonPrimary, Large: true}).Width(200).AutoFocus().Clicked() {

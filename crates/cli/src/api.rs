@@ -520,6 +520,28 @@ pub async fn dispatch(app: &Arc<App>, method: &str, params: Value) -> Result<Val
             app.delete_chat(&string(&params, "chat_id")?);
             Ok(Value::Null)
         }
+        "chats.clear" => {
+            let chat_id = string(&params, "chat_id")?;
+            if app.chat(&chat_id).is_none() {
+                return Err("Unknown chat".into());
+            }
+            runtime::cancel_chat(app, &chat_id);
+            app.clear_chat(&chat_id, true).map_err(|e| e.to_string())?;
+            Ok(Value::Null)
+        }
+        "chats.delete_message" => {
+            let chat_id = string(&params, "chat_id")?;
+            let message_id = string(&params, "message_id")?;
+            if app.chat(&chat_id).is_none() {
+                return Err("Unknown chat".into());
+            }
+            let message = app.message(&chat_id, &message_id).ok_or("Unknown message")?;
+            if matches!(message.state, MessageState::Streaming) {
+                return Err("Cannot delete a message while it is streaming".into());
+            }
+            app.remove_message(&chat_id, &message_id, true);
+            Ok(Value::Null)
+        }
         "chats.rename" => {
             let title = params["title"].as_str().map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
             app.rename_chat(&string(&params, "chat_id")?, title).map_err(|e| e.to_string())?;

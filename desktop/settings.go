@@ -198,7 +198,7 @@ func settingsRevealBox(c *ui.Context) {
 
 // footnote is a paragraph under a card, in the tertiary color.
 func (s settingsPane) footnote(c *ui.Context, text string) {
-	ui.Text(c, text).FontSize(textCaption).LineHeight(1.4).TextColor(colors(c).Label3)
+	ui.Text(c, text).FontSize(fontSize(c, textCaption)).LineHeight(1.4).TextColor(colors(c).Label3)
 }
 
 // MARK: - The small window
@@ -221,7 +221,7 @@ func (s *settingsWindow) view(c *ui.Context) {
 			for _, pane := range []model.SettingsPane{model.PaneGeneral, model.PaneAdvanced} {
 				selected := s.tab == pane
 				tab := ui.ButtonBase(c).Column().Gap(3).MinWidth(72).Padding(5, 10, 4, 10).Radius(7).
-					FontSize(11).TextColor(p.Label2).Role(ui.RoleTab).Selected(selected).Label(pane.Title())
+					FontSize(fontSize(c, 11)).TextColor(p.Label2).Role(ui.RoleTab).Selected(selected).Label(pane.Title())
 				switch {
 				case selected:
 					tab.Background(p.SelectionInactive).TextColor(p.Accent)

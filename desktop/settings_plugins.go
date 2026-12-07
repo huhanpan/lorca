@@ -288,14 +288,14 @@ func settingsMcpRow(c *ui.Context, k *card, server model.McpServer, change func(
 		}
 		ui.Row(c).Width(18).Justify(ui.Center).TextColor(icon).Children(func() { symbol(c, server.Entry.Symbol(), 16, 1.7) })
 		ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(1).Children(func() {
-			title := ui.Text(c, server.Name).FontSize(12.5).FontWeight(500).SingleLine()
+			title := ui.Text(c, server.Name).FontSize(fontSize(c, 12.5)).FontWeight(500).SingleLine()
 			if !server.Enabled {
 				title.TextColor(p.Label2)
 			}
 			ui.RichText(c,
 				ui.Span{Text: state, Color: stateColor},
-				ui.Span{Text: " · " + model.McpAddress(server.Entry), Font: monoFont, Size: textCaption, Color: p.Label3},
-			).FontSize(textCaption).SingleLine()
+				ui.Span{Text: " · " + model.McpAddress(server.Entry), Font: monoFont, Size: fontSize(c, textCaption), Color: p.Label3},
+			).FontSize(fontSize(c, textCaption)).SingleLine()
 		})
 		if server.Problem == "" {
 			on := server.Enabled

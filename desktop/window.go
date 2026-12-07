@@ -72,7 +72,7 @@ func invalidateWindows() {
 		w.invalidate()
 	}
 	if app.main != nil {
-		for _, flyout := range []flyoutWindow{app.main.attention.flyout, app.main.tasks.flyout} {
+		for _, flyout := range []flyoutWindow{app.main.attention.flyout, app.main.tasks.flyout, app.main.coding.flyout} {
 			if flyout != nil {
 				flyout.Invalidate()
 			}

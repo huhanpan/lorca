@@ -511,3 +511,86 @@ func TestDeviceAppUpdateRow(t *testing.T) {
 		t.Fatalf("no progress: %q", tt.Texts())
 	}
 }
+
+// Settings › General › Appearance picks Font Size, settings search finds it, and the View
+// commands step and reset it while resizing rendered text immediately.
+func TestSettingsFontSize(t *testing.T) {
+	m, tt := settingsWindowTester(t, 900)
+	m.showSettings(model.PaneGeneral)
+	settle(tt)
+
+	if !tt.HasText(L("Font Size")) {
+		t.Fatalf("no Font Size row in %q", tt.Texts())
+	}
+	before, ok := tt.Find(L("Font Size"))
+	if !ok {
+		t.Fatal("missing Font Size bounds")
+	}
+
+	// Settings search finds Font Size by both its label and keywords.
+	found := false
+	for _, match := range panesMatching("zoom", store.ThisDevice()) {
+		for _, item := range match.entries {
+			if item.pane == model.PaneGeneral && item.row == fontSizeEntry().row {
+				found = true
+			}
+		}
+	}
+	if !found {
+		t.Fatal("settings search did not find Font Size by keyword")
+	}
+
+	// Picking Extra Large from the pop-up updates preferences and enlarges rendered text.
+	if err := tt.Click(L("Default")); err != nil {
+		t.Fatal(err)
+	}
+	wantMenu := []string{L("Small"), L("Default"), L("Large"), L("Extra Large")}
+	if got := tt.Menu(); !slices.Equal(got, wantMenu) {
+		t.Fatalf("font size menu %q, want %q", got, wantMenu)
+	}
+	if err := tt.ChooseMenuItem(L("Extra Large")); err != nil {
+		t.Fatal(err)
+	}
+	settle(tt)
+	if got := prefs.get().FontSize; got != "extraLarge" {
+		t.Fatalf("fontSize after menu pick = %q, want extraLarge", got)
+	}
+	after, ok := tt.Find(L("Font Size"))
+	if !ok {
+		t.Fatal("missing Font Size bounds after resize")
+	}
+	if after.H <= before.H {
+		t.Errorf("Font Size row did not grow: before=%+v after=%+v", before, after)
+	}
+	renderTo(t, tt, "settings-general-extra-large")
+
+	// View commands respect bounds and step/reset the preference.
+	if commandByID("makeTextBigger").isEnabled() {
+		t.Error("makeTextBigger enabled at extraLarge")
+	}
+	if !commandByID("makeTextSmaller").isEnabled() || !commandByID("resetFontSize").isEnabled() {
+		t.Error("makeTextSmaller or resetFontSize disabled at extraLarge")
+	}
+	runCommand("makeTextSmaller")
+	if got := prefs.get().FontSize; got != "large" {
+		t.Fatalf("after makeTextSmaller = %q, want large", got)
+	}
+	runCommand("resetFontSize")
+	if got := prefs.get().FontSize; got != "" {
+		t.Fatalf("after resetFontSize = %q, want default", got)
+	}
+	if commandByID("resetFontSize").isEnabled() {
+		t.Error("resetFontSize enabled at default")
+	}
+	runCommand("makeTextSmaller")
+	if got := prefs.get().FontSize; got != "small" {
+		t.Fatalf("after makeTextSmaller = %q, want small", got)
+	}
+	if commandByID("makeTextSmaller").isEnabled() {
+		t.Error("makeTextSmaller enabled at small")
+	}
+	runCommand("makeTextBigger")
+	if got := prefs.get().FontSize; got != "" {
+		t.Fatalf("after makeTextBigger = %q, want default", got)
+	}
+}

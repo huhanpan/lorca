@@ -42,10 +42,10 @@ func (s settingsPane) autoReview(c *ui.Context) {
 				ui.Column(c.Key(firstNonEmpty(rule.ID, rule.Text))).Children(func() {
 					row := k.row(ui.Column(c).Gap(5).Padding(10, 8, 8, 12).Label(rule.Text))
 					row.Children(func() {
-						ui.Text(c, rule.Text).MaxWidth(900).Padding(0, 4, 0, 0).FontSize(12).LineHeight(1.4).Selectable()
+						ui.Text(c, rule.Text).MaxWidth(900).Padding(0, 4, 0, 0).FontSize(fontSize(c, 12)).LineHeight(1.4).Selectable()
 						ui.Row(c).Gap(4).Children(func() {
 							behavior := model.BehaviorTitle(rule.Behavior)
-							ui.Text(c, behavior).Grow(1).Shrink(1).MinWidth(0).FontSize(textCaption).TextColor(p.Label2).Tooltip(behavior)
+							ui.Text(c, behavior).Grow(1).Shrink(1).MinWidth(0).FontSize(fontSize(c, textCaption)).TextColor(p.Label2).Tooltip(behavior)
 							if hoverButton(c, hoverButtonOptions{Symbol: "square.and.pencil", Size: 13, Tooltip: L("Edit rule")}).Clicked() {
 								s.w.presentRuleEditor(&rule)
 							}
@@ -111,8 +111,8 @@ func (w *appWindow) presentRuleEditor(rule *model.AutoReviewRule) {
 		p := colors(c)
 		result := sheetFrame(c, sheetOptions{Title: title, Subtitle: subtitle, Width: 500, Confirm: confirm, ReturnInContent: true}, func() {
 			ui.Column(c).Gap(5).Children(func() {
-				ui.Text(c, strings.ToUpper(L("Rule"))).FontSize(10).FontWeight(600).TextColor(p.Label3).LetterSpacing(0.2)
-				textArea(c, &text, 0, fieldOptions{ReadOnly: exact, AutoFocus: !exact, Label: L("Rule")}).Height(90).FontSize(12)
+				ui.Text(c, strings.ToUpper(L("Rule"))).FontSize(fontSize(c, 10)).FontWeight(600).TextColor(p.Label3).LetterSpacing(0.2)
+				textArea(c, &text, 0, fieldOptions{ReadOnly: exact, AutoFocus: !exact, Label: L("Rule")}).Height(90).FontSize(fontSize(c, 12))
 			})
 			section(c, L("Behavior"), sectionCaption, nil, func(k *card) {
 				accessoryRow(c, k, L("Auto-review"), "", func() {

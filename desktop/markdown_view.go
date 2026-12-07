@@ -29,6 +29,8 @@ type markdownOptions struct {
 	Size float32
 	// Menu adds items above Copy and Select All in the text's context menu, as a message's Reply.
 	Menu func(m *ui.Menu)
+	// MenuAfter adds items below Copy and Select All, as a message's Delete.
+	MenuAfter func(m *ui.Menu)
 }
 
 // openLink opens a link from a message: a web or mail link in the browser, anything else not at all.
@@ -54,13 +56,20 @@ func markdownView(c *ui.Context, text string, o markdownOptions) ui.Element {
 	if o.Size == 0 {
 		o.Size = textMessage
 	}
+	o.Size = fontSize(c, o.Size)
 	blocks := model.MarkdownBlocks(text)
 	body := ui.Column(c).Selectable().MinWidth(0).FontSize(o.Size).LineHeight(1.38)
-	if o.Menu != nil {
+	if o.Menu != nil || o.MenuAfter != nil {
 		body.ContextMenu(func(m *ui.Menu) {
-			o.Menu(m)
-			m.Separator()
+			if o.Menu != nil {
+				o.Menu(m)
+				m.Separator()
+			}
 			m.EditItems()
+			if o.MenuAfter != nil {
+				m.Separator()
+				o.MenuAfter(m)
+			}
 		})
 	}
 	body.Children(func() { markdownBlocks(c, blocks, o, false) })
@@ -101,7 +110,7 @@ func spansView(c *ui.Context, spans []model.Span, o markdownOptions, bold bool) 
 				t.Strikethrough()
 			}
 			if span.Code {
-				t.Font(monoFont).FontSize(o.Size - 1).TextBackground(p.Code)
+				t.Font(monoFont).FontSize(o.Size - fontSize(c, 1)).TextBackground(p.Code)
 			}
 			if span.Link != "" {
 				href := span.Link
@@ -151,7 +160,7 @@ func markdownBlock(c *ui.Context, block model.Block, o markdownOptions, nested b
 	case model.BlockHeading:
 		h := spansView(c, block.Spans, o, true).FontWeight(700)
 		if block.Level <= 2 {
-			h.FontSize(o.Size + 2)
+			h.FontSize(o.Size + fontSize(c, 2))
 		}
 		return h
 	case model.BlockCode:
@@ -161,7 +170,7 @@ func markdownBlock(c *ui.Context, block model.Block, o markdownOptions, nested b
 			if text == "" {
 				text = " "
 			}
-			ui.Text(c, text).Font(monoFont).FontSize(12).LineHeight(1.42)
+			ui.Text(c, text).Font(monoFont).FontSize(fontSize(c, 12)).LineHeight(1.42)
 		})
 		return code
 	case model.BlockList:
@@ -170,7 +179,7 @@ func markdownBlock(c *ui.Context, block model.Block, o markdownOptions, nested b
 			for i, item := range block.Items {
 				ui.Row(c).AlignItems(ui.Start).MinWidth(0).Children(func() {
 					// The marker stays out of the selection, so a copied list is its items' text.
-					ui.Text(c, taskMarker(block.Ordered, block.Start+i, item.Checked)).MinWidth(18).Padding(0, 4, 0, 0).NoWrap().Unselectable()
+					ui.Text(c, taskMarker(block.Ordered, block.Start+i, item.Checked)).MinWidth(scaledUp(c, 18)).Padding(0, 4, 0, 0).NoWrap().Unselectable()
 					ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Children(func() {
 						markdownBlocks(c, item.Blocks, o, true)
 					})
@@ -204,7 +213,7 @@ func markdownBlock(c *ui.Context, block model.Block, o markdownOptions, nested b
 			for i := range tracks {
 				tracks[i] = ui.FitContent()
 			}
-			ui.Grid(c).ColumnTracks(tracks...).FontSize(o.Size - 0.5).LineHeight(1.35).Children(func() {
+			ui.Grid(c).ColumnTracks(tracks...).FontSize(o.Size - fontSize(c, 0.5)).LineHeight(1.35).Children(func() {
 				cell := func(spans []model.Span, column int, header, first bool) {
 					box := ui.Box(c).Padding(6, 10).MinWidth(44)
 					if header {

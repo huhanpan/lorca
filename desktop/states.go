@@ -25,7 +25,7 @@ func loadingState(c *ui.Context) {
 	p := colors(c)
 	statePage(c, func() {
 		spinner(c, 32)
-		ui.Text(c, L("Loading…")).FontSize(12).TextColor(p.Label2)
+		ui.Text(c, L("Loading…")).FontSize(fontSize(c, 12)).TextColor(p.Label2)
 	})
 }
 
@@ -39,17 +39,17 @@ func offlineState(c *ui.Context, m *mainWindow) {
 	}
 	statePage(c, func() {
 		ui.Row(c).TextColor(p.Label3).Children(func() { symbol(c, "bolt.horizontal.circle", 44, 1.4) })
-		ui.Text(c, L("The Lorca CLI isn't answering")).FontSize(17).FontWeight(700).TextAlign(ui.Center)
+		ui.Text(c, L("The Lorca CLI isn't answering")).FontSize(fontSize(c, 17)).FontWeight(700).TextAlign(ui.Center)
 		ui.Text(c, L("Your bots, keys and transcripts live in the CLI on this computer. The app starts it on its own; you can also run it from a terminal, and this window reconnects either way.")).
-			FontSize(12.5).TextColor(p.Label2).TextAlign(ui.Center).LineHeight(1.4)
+			FontSize(fontSize(c, 12.5)).TextColor(p.Label2).TextAlign(ui.Center).LineHeight(1.4)
 		ui.Row(c).Gap(6).Padding(4, 6, 4, 10).Radius(7).Background(p.Code).Children(func() {
-			ui.Text(c, "$ "+command).Font(monoFont).FontSize(12).Selectable()
+			ui.Text(c, "$ "+command).Font(monoFont).FontSize(fontSize(c, 12)).Selectable()
 			copyButton(c, command, copyOptions{Symbol: "doc.on.doc", Tooltip: L("Copy command")})
 		})
 		if pushButton(c, L("Retry Connection"), pushOptions{Kind: buttonPrimary, Large: true}).Margin(6, 0, 0, 0).Clicked() {
 			store.Reconnect()
 		}
-		ui.Text(c, fmt.Sprintf("%s · 127.0.0.1:%d", store.OfflineStatus(), prefs.cliPort())).FontSize(textCaption).TextColor(p.Label3).TextAlign(ui.Center).Selectable()
+		ui.Text(c, fmt.Sprintf("%s · 127.0.0.1:%d", store.OfflineStatus(), prefs.cliPort())).FontSize(fontSize(c, textCaption)).TextColor(p.Label3).TextAlign(ui.Center).Selectable()
 	})
 }
 
@@ -58,8 +58,8 @@ func placeholderState(c *ui.Context, m *mainWindow) {
 	p := colors(c)
 	statePage(c, func() {
 		ui.Row(c).TextColor(p.Label3).Children(func() { symbol(c, "bubble.left.and.bubble.right", 38, 1.4) })
-		ui.Text(c, L("No chat selected")).FontSize(15).FontWeight(600)
-		ui.Text(c, L("Pick a conversation in the sidebar, or start a new one.")).FontSize(12.5).TextColor(p.Label2).TextAlign(ui.Center)
+		ui.Text(c, L("No chat selected")).FontSize(fontSize(c, 15)).FontWeight(600)
+		ui.Text(c, L("Pick a conversation in the sidebar, or start a new one.")).FontSize(fontSize(c, 12.5)).TextColor(p.Label2).TextAlign(ui.Center)
 		if pushButton(c, L("New Bot…"), pushOptions{Large: true}).Margin(6, 0, 0, 0).Clicked() {
 			m.newBot()
 		}

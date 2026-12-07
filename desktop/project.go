@@ -264,7 +264,7 @@ func (st *projectEntrySheet) view(c *ui.Context, s *sheet) {
 	}
 	result := sheetFrame(c, sheetOptions{Title: title, Subtitle: subtitle, Width: 480, Confirm: st.confirmTitle(), ConfirmDisabled: !st.canSave(), Leading: leading, ReturnInContent: true}, func() {
 		if len(st.otherVersions) > 0 {
-			ui.Text(c, L("Two Devices changed this at the same time. Keep This Version saves this one and replaces the other.")).FontSize(12).LineHeight(1.4).TextColor(p.Orange)
+			ui.Text(c, L("Two Devices changed this at the same time. Keep This Version saves this one and replaces the other.")).FontSize(fontSize(c, 12)).LineHeight(1.4).TextColor(p.Orange)
 		}
 		// Keyed by the version shown, so another version gives the fields its text.
 		field := func(name string) *ui.Context {
@@ -286,7 +286,7 @@ func (st *projectEntrySheet) view(c *ui.Context, s *sheet) {
 			st.linkField(c, field("link"))
 		}
 		if problem := st.whatStopsSaving(); problem != "" {
-			ui.Text(c, problem).FontSize(textCaption).LineHeight(1.4).TextColor(p.Orange)
+			ui.Text(c, problem).FontSize(fontSize(c, textCaption)).LineHeight(1.4).TextColor(p.Orange)
 		}
 	})
 	switch {
@@ -318,7 +318,7 @@ func (st *projectEntrySheet) linkField(c *ui.Context, key *ui.Context) {
 			if entry.Freshness == "unavailable" {
 				status, tint = L("Couldn't open this link. Bots use the copy from before."), p.Orange
 			}
-			line := ui.Text(c, status).Grow(1).Shrink(1).MinWidth(0).FontSize(textCaption).TextColor(tint).SingleLine()
+			line := ui.Text(c, status).Grow(1).Shrink(1).MinWidth(0).FontSize(fontSize(c, textCaption)).TextColor(tint).SingleLine()
 			if entry.Freshness == "unavailable" && entry.RefreshError != "" {
 				line.Tooltip(entry.RefreshError)
 			}
@@ -340,9 +340,9 @@ func (st *projectEntrySheet) fileRow(c *ui.Context, s *sheet) {
 	ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
 		ui.Row(c).Width(32).Justify(ui.Center).TextColor(p.Label2).Children(func() { symbol(c, "doc.fill", 26, 1.5) })
 		ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(1).Children(func() {
-			ui.Text(c, asset.Name).FontSize(13).FontWeight(500).SingleLine()
+			ui.Text(c, asset.Name).FontSize(fontSize(c, 13)).FontWeight(500).SingleLine()
 			if asset.Size > 0 {
-				ui.Text(c, model.Kilobytes(int(asset.Size))).FontSize(textCaption).TextColor(p.Label2)
+				ui.Text(c, model.Kilobytes(int(asset.Size))).FontSize(fontSize(c, textCaption)).TextColor(p.Label2)
 			}
 		})
 		if pushButton(c, L("Open"), pushOptions{}).Clicked() {

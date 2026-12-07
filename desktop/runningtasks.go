@@ -132,8 +132,9 @@ func (m *mainWindow) runningTasksButton(c *ui.Context, chatID string) {
 	holder.Children(func() {
 		button = hoverButton(c, hoverButtonOptions{Symbol: "terminal", Tooltip: L("Running tasks"), Label: L("Running tasks (%d)", count), Active: s.open})
 		if count > 1 {
-			ui.Row(c).Absolute().Top(-2).Right(-4).MinWidth(15).Height(15).Padding(0, 4).Radius(8).Justify(ui.Center).Background(p.Red).PassThrough().Children(func() {
-				ui.Text(c, fmt.Sprint(count)).FontSize(10).FontWeight(600).TextColor(p.White).FontFeatures("tnum")
+			badgeH := scaledUp(c, 15)
+			ui.Row(c).Absolute().Top(-2).Right(-4).MinWidth(badgeH).Height(badgeH).Padding(0, 4).Radius(badgeH/2).Justify(ui.Center).Background(p.Red).PassThrough().Children(func() {
+				ui.Text(c, fmt.Sprint(count)).FontSize(fontSize(c, 10)).FontWeight(600).TextColor(p.White).FontFeatures("tnum")
 			})
 		}
 	})
@@ -238,7 +239,7 @@ func (m *mainWindow) runningTasksList(c *ui.Context, chatID string) {
 				ui.Row(c).Padding(1, 0, 0, 0).TextColor(p.Accent).Children(func() { symbol(c, "terminal", 17, 1.9) })
 				ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Children(func() {
 					ui.Row(c).Gap(8).Children(func() {
-						ui.Text(c, task.title).Grow(1).Shrink(1).MinWidth(0).FontSize(12.5).FontWeight(600).SingleLine().Tooltip(task.title)
+						ui.Text(c, task.title).Grow(1).Shrink(1).MinWidth(0).FontSize(fontSize(c, 12.5)).FontWeight(600).SingleLine().Tooltip(task.title)
 						if task.isLive() && task.foreground {
 							if pushButton(c, L("Run in Background"), pushOptions{Small: true, Disabled: s.busy[task.id]}).Clicked() {
 								perform(task, store.SendCommandToBackground)
@@ -250,7 +251,7 @@ func (m *mainWindow) runningTasksList(c *ui.Context, chatID string) {
 							}
 						}
 					})
-					ui.Text(c, task.status(now)).FontSize(11).TextColor(p.Label2)
+					ui.Text(c, task.status(now)).FontSize(fontSize(c, 11)).TextColor(p.Label2)
 					if commandBlock(c, "$ "+model.FirstLine(task.command), 1) {
 						m.closeRunningTasks()
 						m.presentCommandSheet(L("%@'s command", task.botName), task.command)
@@ -261,7 +262,7 @@ func (m *mainWindow) runningTasksList(c *ui.Context, chatID string) {
 					// A failed Stop or Run in Background says so while the command runs; once it
 					// ends, its state says the rest.
 					if text := s.errors[task.id]; task.isLive() && text != "" {
-						ui.Text(c, text).Margin(6, 0, 0, 0).FontSize(11).TextColor(p.Red)
+						ui.Text(c, text).Margin(6, 0, 0, 0).FontSize(fontSize(c, 11)).TextColor(p.Red)
 					}
 				})
 			})

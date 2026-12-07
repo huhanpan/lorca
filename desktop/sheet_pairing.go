@@ -104,11 +104,11 @@ func (st *pairingState) view(c *ui.Context, s *sheet) {
 			ui.Row(c).AlignSelf(ui.Stretch).Gap(8).Padding(8, 8, 8, 10).Radius(8).Background(p.Code).Children(func() {
 				if st.paired != "" {
 					ui.Text(c, L("Paired with %@. This code is used up; pair another Device with a fresh one.", st.paired)).
-						Grow(1).Shrink(1).MinWidth(0).FontSize(12).LineHeight(1.4)
+						Grow(1).Shrink(1).MinWidth(0).FontSize(fontSize(c, 12)).LineHeight(1.4)
 					return
 				}
 				code := firstNonEmpty(st.pairingString, L("Asking the CLI for a pairing code…"))
-				ui.Text(c, code).Grow(1).Shrink(1).MinWidth(0).Font(monoFont).FontSize(10).TextColor(p.Label2).MaxLines(3).Selectable()
+				ui.Text(c, code).Grow(1).Shrink(1).MinWidth(0).Font(monoFont).FontSize(fontSize(c, 10)).TextColor(p.Label2).MaxLines(3).Selectable()
 				if st.pairingString != "" {
 					copyButton(c, st.pairingString, copyOptions{Symbol: "doc.on.doc", Tooltip: L("Copy pairing string")})
 				}
@@ -123,7 +123,7 @@ func (st *pairingState) view(c *ui.Context, s *sheet) {
 				default:
 					spinner(c, 14)
 				}
-				ui.Text(c, status).Grow(1).Shrink(1).MinWidth(0).FontSize(12).LineHeight(1.4).TextColor(tint)
+				ui.Text(c, status).Grow(1).Shrink(1).MinWidth(0).FontSize(fontSize(c, 12)).LineHeight(1.4).TextColor(tint)
 			})
 		})
 	})
