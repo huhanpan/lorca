@@ -37,21 +37,26 @@ type newBotState struct {
 	// model and thinking are empty for the provider's and the model's defaults.
 	model    string
 	thinking string
-	// kinds are the providers as the sheet opened, the built-in ones and then the custom ones, so
-	// the pop-up keeps its order while the account's list changes.
-	kinds []model.ProviderKind
 	// returned is Return in the description, which creates the bot as a wrapping field's does.
 	returned bool
 }
 
 // presentNewBot makes a bot; onCreate gets its id.
 func (w *appWindow) presentNewBot(onCreate func(botID string)) {
-	st := &newBotState{kinds: store.ProviderKinds()}
+	st := &newBotState{}
 	if runners := store.Runners(); len(runners) > 0 {
 		st.runnerID = runners[0].ID
 	}
-	st.provider = model.ProviderKinds[0]
+	st.provider = st.providerKinds()[0]
 	w.present(func(c *ui.Context, s *sheet) { st.view(c, s, onCreate) }, nil)
+}
+
+// providerKinds is the connected providers a bot can run with, or every built-in while none is.
+func (st *newBotState) providerKinds() []model.ProviderKind {
+	if connected := store.ConnectedProviderKinds(); len(connected) > 0 {
+		return connected
+	}
+	return model.ProviderKinds
 }
 
 // runner is the Runner picked in the pop-up: the first one until another is picked, nil while
@@ -122,6 +127,10 @@ func (st *newBotState) view(c *ui.Context, s *sheet, onCreate func(botID string)
 	const width = 440
 	// The pop-ups fill the row after the label, as wide as the sheet's content allows.
 	fill := float32(width - 40 - formLabelWidth - 10)
+	kinds := st.providerKinds()
+	if !slices.Contains(kinds, st.provider) {
+		st.provider, st.model, st.thinking = kinds[0], "", ""
+	}
 	catalog := st.catalog()
 	models := model.ProviderModels(catalog, st.provider)
 	levels := model.ThinkingLevels(catalog, st.provider, st.model)
@@ -182,8 +191,8 @@ func (st *newBotState) view(c *ui.Context, s *sheet, onCreate func(botID string)
 			}
 		})
 		formRow(c, L("Provider"), false, func() {
-			options := make([]popUpOption, 0, len(st.kinds))
-			for _, kind := range st.kinds {
+			options := make([]popUpOption, 0, len(kinds))
+			for _, kind := range kinds {
 				options = append(options, popUpOption{Value: kind, Label: model.ProviderName(kind, store.Providers) + " (" + model.ProviderSubtitle(kind) + ")"})
 			}
 			if picked, changed, _ := popUpButton(c, popUp{Options: options, Value: st.provider, Width: fill, Label: L("Provider")}); changed {

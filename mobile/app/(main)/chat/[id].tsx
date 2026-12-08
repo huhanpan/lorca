@@ -43,7 +43,7 @@ import { t, useLanguage } from "../../../src/i18n";
 import { AvatarCluster } from "../../../src/ui/Avatar";
 import { Composer, Surface } from "../../../src/ui/Composer";
 import { KeyboardFoot } from "../../../src/ui/KeyboardFoot";
-import { useWide } from "../../../src/ui/layout";
+import { toggleSidebar, useWide } from "../../../src/ui/layout";
 import { Symbol } from "../../../src/ui/Symbol";
 import { usePalette, withAlpha } from "../../../src/ui/theme";
 import { quoteText } from "../../../src/ui/format";
@@ -1119,6 +1119,11 @@ const ChatHeader = memo(function ChatHeader({ id, title, members, service, worki
       <Stack.Screen options={options} />
       {Platform.OS === "ios" ? (
         <>
+          {wide ? (
+            <Stack.Toolbar placement="left">
+              <Stack.Toolbar.Button icon="sidebar.left" accessibilityLabel={t("Toggle Sidebar")} onPress={toggleSidebar} />
+            </Stack.Toolbar>
+          ) : null}
           <Stack.Title asChild>
             <Pressable
               onPress={() => router.push(`/chat-info/${id}`)}
@@ -1148,9 +1153,12 @@ const ChatHeader = memo(function ChatHeader({ id, title, members, service, worki
             style={StyleSheet.absoluteFill}
           />
           <View style={[styles.androidHeaderControls, { height: visibleHeaderHeight, paddingTop: top }]}>
-            {/* A Material top bar: Back, then the title at the start. Beside the sidebar there is
-                nothing to go back to. */}
-            {wide ? null : (
+            {/* A Material top bar: Back on a phone, or the sidebar toggle beside the sidebar. */}
+            {wide ? (
+              <Pressable onPress={toggleSidebar} style={styles.androidHeaderButton} ripple="borderless" accessibilityRole="button" accessibilityLabel={t("Toggle Sidebar")}>
+                <Symbol name="sidebar.left" size={24} color={p.label} />
+              </Pressable>
+            ) : (
               <Pressable onPress={() => router.back()} style={styles.androidHeaderButton} ripple="borderless" accessibilityRole="button" accessibilityLabel={t("Back")}>
                 <Symbol name="arrow.left" size={24} color={p.label} />
               </Pressable>

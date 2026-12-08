@@ -18,6 +18,8 @@ export interface Prefs {
   /// The chat list's Hidden group is open; its group of chats in no section is folded.
   shows_hidden?: boolean;
   collapses_others?: boolean;
+  /// A wide window's sidebar is folded away.
+  sidebar_collapsed?: boolean;
 }
 
 function root(): Directory {

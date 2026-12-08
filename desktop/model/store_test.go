@@ -138,3 +138,24 @@ func TestClearChatAndDeleteMessage(t *testing.T) {
 	}
 	expect(t, sawCleared, true)
 }
+
+func TestConnectedProviderKinds(t *testing.T) {
+	s := NewStore(nil, func(fn func()) { fn() }, false)
+	s.Providers = []ProviderCredential{
+		{Kind: "deepseek", IsConnected: false},
+		{Kind: "anthropic", IsConnected: true},
+		{Kind: "gemini", IsConnected: false},
+		{Kind: "chatgpt", IsConnected: true},
+		{Kind: "custom:ollama", IsConnected: true, API: APIChatCompletions},
+		{Kind: "custom:openrouter-decisions", IsConnected: true, API: APISystemOne},
+	}
+	expect(t, s.ConnectedProviderKinds(), []ProviderKind{"anthropic", "chatgpt", "custom:ollama"})
+	expect(t, s.PreferredProvider(), "anthropic")
+
+	s.Providers = []ProviderCredential{
+		{Kind: "deepseek", IsConnected: false},
+		{Kind: "custom:openrouter-decisions", IsConnected: true, API: APISystemOne},
+	}
+	expect(t, len(s.ConnectedProviderKinds()), 0)
+	expect(t, s.PreferredProvider(), "deepseek")
+}

@@ -610,5 +610,12 @@ func TestTemplateImportOpensAPastedLink(t *testing.T) {
 	if preview.params["link"] != link || preview.params["path"] != nil {
 		t.Fatalf("preview %v", preview.params)
 	}
+	if err := f.tt.Click("DeepSeek (API key)"); err != nil {
+		t.Fatalf("%v in %q", err, f.tt.Texts())
+	}
+	wantProviders := []string{"DeepSeek (API key)", "Anthropic (API key)", "ChatGPT (Subscription)", "Ollama (Custom)"}
+	if got := f.tt.Menu(); !slices.Equal(got, wantProviders) {
+		t.Errorf("template import providers = %q, want %q", got, wantProviders)
+	}
 	renderBoth(t, f.tt, "desktop-template-import-link")
 }

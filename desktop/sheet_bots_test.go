@@ -160,7 +160,10 @@ func TestNewBotSheet(t *testing.T) {
 
 // New Bot offers no decision provider, and no decision model of a provider that has some.
 func TestNewBotLeavesDecisionModelsOut(t *testing.T) {
-	_, tt := sheetTester(t, func(m *mainWindow) { m.presentNewBot(nil) })
+	_, tt := sheetTester(t, func(m *mainWindow) {
+		store.Credential("opencode").IsConnected = true
+		m.presentNewBot(nil)
+	})
 	if err := tt.Click("DeepSeek (API key)"); err != nil {
 		t.Fatalf("%v in %q", err, tt.Texts())
 	}
@@ -176,6 +179,39 @@ func TestNewBotLeavesDecisionModelsOut(t *testing.T) {
 	}
 	if got := tt.Menu(); slices.Contains(got, "Jev 1.13") || slices.Contains(got, "Jev 1.13 Free") || len(got) != 4 {
 		t.Errorf("models %q", got)
+	}
+}
+
+// New Bot lists only connected providers once any is connected, starting on the first connected
+// one, and falls back to the built-in providers while none is connected.
+func TestNewBotFiltersUnconnectedProviders(t *testing.T) {
+	_, tt := sheetTester(t, func(m *mainWindow) {
+		store.Credential("deepseek").IsConnected = false
+		store.Credential("chatgpt").IsConnected = false
+		m.presentNewBot(nil)
+	})
+	if err := tt.Click("Anthropic (API key)"); err != nil {
+		t.Fatalf("%v in %q", err, tt.Texts())
+	}
+	want := []string{"Anthropic (API key)", "Ollama (Custom)"}
+	if got := tt.Menu(); !slices.Equal(got, want) {
+		t.Errorf("providers = %q, want %q", got, want)
+	}
+
+	_, tt = sheetTester(t, func(m *mainWindow) {
+		for i := range store.Providers {
+			store.Providers[i].IsConnected = false
+		}
+		m.presentNewBot(nil)
+	})
+	if !tt.HasText(L("%@ is not connected yet. The bot is created now and its first turn waits until you connect it in Settings.", "DeepSeek")) {
+		t.Errorf("no unconnected note: %q", tt.Texts())
+	}
+	if err := tt.Click("DeepSeek (API key)"); err != nil {
+		t.Fatalf("%v in %q", err, tt.Texts())
+	}
+	if got := tt.Menu(); len(got) != len(model.ProviderKinds) {
+		t.Errorf("fallback providers = %q, want %d built-ins", got, len(model.ProviderKinds))
 	}
 }
 

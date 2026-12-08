@@ -3,6 +3,7 @@
 
 import { createContext, use } from "react";
 import { useWindowDimensions } from "react-native";
+import { mutate, useStore } from "../core/store";
 
 /// An iPad mini in portrait (744 pt) is wide; half of an 11-inch iPad's screen is not.
 const WIDE_MIN = 700;
@@ -13,6 +14,14 @@ export function useWide(): boolean {
 
 export function useSidebarWidth(): number {
   return useWindowDimensions().width >= 1100 ? 375 : 320;
+}
+
+export function useSidebarCollapsed(): boolean {
+  return useStore((s) => s.sidebarCollapsed);
+}
+
+export function toggleSidebar() {
+  mutate((s) => ({ sidebarCollapsed: !s.sidebarCollapsed }));
 }
 
 const PaneWidthContext = createContext<number | null>(null);

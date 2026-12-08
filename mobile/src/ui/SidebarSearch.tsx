@@ -5,13 +5,14 @@
 // whichever stack updated its header last, so a sidebar's item vanishes once the pane beside it
 // opens a chat.
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { StyleSheet, TextInput } from "react-native";
 import { Pressable } from "./Pressable";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { t, useLanguage } from "../i18n";
 import { Surface } from "./Composer";
 import { KeyboardFoot } from "./KeyboardFoot";
+import { useSidebarCollapsed } from "./layout";
 import { Symbol } from "./Symbol";
 import { Font, usePalette } from "./theme";
 
@@ -33,6 +34,10 @@ export function SidebarSearch({ value, placeholder, onChangeText }: { value: str
   const p = usePalette();
   const input = useRef<TextInput>(null);
   const bottom = useFoot();
+  const collapsed = useSidebarCollapsed();
+  useEffect(() => {
+    if (collapsed) input.current?.blur();
+  }, [collapsed]);
   return (
     <KeyboardFoot style={[styles.wrap, { paddingBottom: bottom }]} tuck={bottom - 8}>
       <Surface style={styles.field} tint={p.cell} edge={p.dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.1)"} onPress={() => input.current?.focus()}>

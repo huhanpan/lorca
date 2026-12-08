@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/egoist/lorca/desktop/model"
@@ -277,7 +278,13 @@ func (st *templateImportState) view(c *ui.Context, w *appWindow, s *sheet) {
 			}
 		})
 		formRow(c, L("Provider"), false, func() {
-			kinds := store.ProviderKinds()
+			kinds := store.ConnectedProviderKinds()
+			if len(kinds) == 0 {
+				kinds = model.ProviderKinds
+			}
+			if !slices.Contains(kinds, st.provider) {
+				st.provider = kinds[0]
+			}
 			options := make([]popUpOption, 0, len(kinds))
 			for _, kind := range kinds {
 				options = append(options, popUpOption{Value: kind, Label: model.ProviderName(kind, store.Providers) + " (" + model.ProviderSubtitle(kind) + ")"})

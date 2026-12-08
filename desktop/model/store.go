@@ -1256,12 +1256,22 @@ func (s *Store) AddBotFromTemplate(template BotTemplate, runnerID string) string
 // PreferredProvider is the provider a bot made without asking runs with: the first one the
 // account connected that a bot can run with.
 func (s *Store) PreferredProvider() ProviderKind {
+	if connected := s.ConnectedProviderKinds(); len(connected) > 0 {
+		return connected[0]
+	}
+	return ProviderKinds[0]
+}
+
+// ConnectedProviderKinds is every provider the account has connected that a bot can run with:
+// the built-in ones in Settings' order, then the custom ones, except those of decision models.
+func (s *Store) ConnectedProviderKinds() []ProviderKind {
+	var out []ProviderKind
 	for _, kind := range s.ProviderKinds() {
 		if credential := s.Credential(kind); credential != nil && credential.IsConnected {
-			return kind
+			out = append(out, kind)
 		}
 	}
-	return "deepseek"
+	return out
 }
 
 // ProviderKinds is every provider a bot can run with: the built-in ones, then the ones the user

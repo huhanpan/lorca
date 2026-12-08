@@ -80,7 +80,7 @@ class Engine {
     this.started = true;
     const active = AppState.currentState === "active";
     const prefs = loadPrefs();
-    useStore.setState({ dictation_lang: prefs.dictation_lang, showsHidden: !!prefs.shows_hidden, collapsesOthers: !!prefs.collapses_others, appActive: active, activeSince: active ? Date.now() : 0 });
+    useStore.setState({ dictation_lang: prefs.dictation_lang, showsHidden: !!prefs.shows_hidden, collapsesOthers: !!prefs.collapses_others, sidebarCollapsed: !!prefs.sidebar_collapsed, appActive: active, activeSince: active ? Date.now() : 0 });
     core.onEvent((frame) => this.receive(frame));
     // The core starts off the JS thread and emits as soon as it runs: what it says before the
     // first snapshot waits for it, as during any snapshot.

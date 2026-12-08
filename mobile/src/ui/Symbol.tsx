@@ -148,6 +148,7 @@ const ANDROID: Record<string, string> = {
   "line.3.horizontal": "drag_handle",
   "stop.circle": "stop_circle",
   "circle.dotted.circle": "pending",
+  "sidebar.left": "view_sidebar",
 };
 
 export interface SymbolProps {

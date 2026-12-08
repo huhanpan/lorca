@@ -580,6 +580,7 @@ export const zh: Record<string, string> = {
   "Title": "标题",
   "today {time}": "今天 {time}",
   "Today {time}": "今天 {time}",
+  "Toggle Sidebar": "显示/隐藏边栏",
   "Token limit reached": "已达 token 上限",
   "Tokens": "Token",
   "tomorrow {time}": "明天 {time}",

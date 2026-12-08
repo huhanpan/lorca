@@ -97,6 +97,8 @@ export interface StoreState {
   /// chats in no section is folded: this phone's own, where sections fold on every Device.
   showsHidden: boolean;
   collapsesOthers: boolean;
+  /// Whether a wide window's sidebar is folded away.
+  sidebarCollapsed: boolean;
   /// A shared bot's link the app was opened with (Open in Lorca on lorca.app), kept until there
   /// is an account to read it with.
   pendingTemplateLink: string | null;
@@ -139,6 +141,7 @@ function empty(): Omit<StoreState, "ready" | "dictation_lang" | "appActive" | "a
     sections: [],
     showsHidden: false,
     collapsesOthers: false,
+    sidebarCollapsed: false,
     pendingTemplateLink: null,
   };
 }
@@ -148,8 +151,8 @@ export const useStore = create<StoreState>()(() => ({ ...empty(), ready: false, 
 /// Applies a change to the phone's own prefs and saves them.
 export function mutate(update: (s: StoreState) => Partial<StoreState>) {
   useStore.setState((s) => update(s));
-  const { dictation_lang, showsHidden, collapsesOthers } = useStore.getState();
-  savePrefs({ ...loadPrefs(), dictation_lang, shows_hidden: showsHidden, collapses_others: collapsesOthers });
+  const { dictation_lang, showsHidden, collapsesOthers, sidebarCollapsed } = useStore.getState();
+  savePrefs({ ...loadPrefs(), dictation_lang, shows_hidden: showsHidden, collapses_others: collapsesOthers, sidebar_collapsed: sidebarCollapsed });
 }
 
 /// Back to unpaired: everything the core told us goes; the phone's prefs stay, and so does a
