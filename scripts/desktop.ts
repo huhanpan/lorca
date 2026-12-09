@@ -11,7 +11,7 @@
 //                                         cargo-zigbuild; the macOS CLI builds with cargo on a Mac,
 //                                         which alone signs the app and makes its disk image.
 //   bun run release-desktop [platforms]   build, signed with the update key and uploaded to
-//                                         the draft release desktop-v<version> of egoist/lorca
+//                                         the draft release desktop-v<version> of huhanpan/lorca
 //                                         (`mygo build -upload`), which the apps see once it is
 //                                         published. The macOS app is signed with the Developer ID
 //                                         (SIGN_IDENTITY) and notarized with the notarytool profile
@@ -28,7 +28,7 @@ const DESKTOP = join(ROOT, "desktop")
 const MYGO = ["go", "tool", "mygo"]
 /** `updates.github` and `updates.tagPrefix` of desktop/mygo.config.ts: the newest release with the
  * prefix is where installed apps look. */
-const RELEASES_REPO = "egoist/lorca"
+const RELEASES_REPO = process.env.GITHUB_REPOSITORY ?? "huhanpan/lorca"
 const TAG_PREFIX = "desktop-v"
 
 /** The Rust target of the CLI each MyGo platform ships, static builds for Linux. */

@@ -18,8 +18,8 @@ export default ({ command }: { command: string }) => ({
   // uploads a release as a draft: docs/releasing-desktop.md. The version's section of CHANGELOG.md
   // here is the update's release notes.
   updates: {
-    publicKey: "WzJsOGNIuf6mcEqo5ff8jub+NoQQOEk4JXreLPYjgyQ=",
-    github: "egoist/lorca",
+    publicKey: "sWOgQemf+SgeVfSObwpfhzx2TlGTPROhvbHAL2Us4cA=",
+    github: "huhanpan/lorca",
     tagPrefix: "desktop-v",
   },
   // Signed ad hoc unless SIGN_IDENTITY names a Developer ID, and notarized with the notarytool

@@ -27,7 +27,7 @@ if (process.argv.length > 2) die(`unknown argument: ${process.argv[2]}`)
 
 const PACKAGE = "app.lorca"
 // SHA-256 of the release key's certificate, as apksigner prints it.
-const CERTIFICATE_SHA256 = "c2e73615dcd09e5580c536b9511b00e89d816b1d18a2aeed71bbef0daa8bd16c"
+const CERTIFICATE_SHA256 = "4faa367e2db564de95a718a8b7be5b28673e83af40888955fcdaaff2b59f675e"
 // The ABIs the Rust core is built for (modules/lorca-core/build.ts): phones, and x86_64 for
 // Chromebooks and the emulator. React Native's own libraries follow, so the APK holds no ABI the
 // core cannot load on.
@@ -45,7 +45,10 @@ for (const tool of ["cargo", "cargo-ndk", "bunx", "rsync"]) {
 }
 
 const keysDir = join(homedir(), "Library", "Application Support", "lorca", "android-keys")
-const keystore = process.env.ANDROID_KEYSTORE ?? join(keysDir, "release.keystore")
+const defaultKeystore = existsSync(join(keysDir, "release.keystore"))
+  ? join(keysDir, "release.keystore")
+  : join(keysDir, "new-release.keystore")
+const keystore = process.env.ANDROID_KEYSTORE ?? defaultKeystore
 if (!existsSync(keystore)) die(`no release keystore at ${keystore}: docs/releasing-mobile.md`)
 const passwordFile = `${keystore}.password`
 const password =

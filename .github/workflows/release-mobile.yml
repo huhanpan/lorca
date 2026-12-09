@@ -1,12 +1,10 @@
 # Releases the phone app (mobile/). A tag mobile-vX.Y.Z, naming the version in mobile/app.config.ts,
-# uploads an iPhone build of it to TestFlight and drafts the release mobile-vX.Y.Z of this
-# repository with the Android APK, the version's section of mobile/CHANGELOG.md as its notes. A run
-# by hand does the same on the commit it runs on, for both platforms or one: TestFlight takes any
-# number of builds of a version, while an Android release is drafted on that commit, whose tag
-# appears when the draft is published. The iPhone build runs `bun run release-ios` signed in with an
-# App Store Connect API key; the Android one runs `bun run release-android` with the release
-# keystore. Publishing the draft, without making it the latest release, which stays the CLI's,
-# makes it the update Android apps install. docs/releasing-mobile.md has the steps.
+# drafts the release mobile-vX.Y.Z of this repository with the Android APK, the version's section
+# of mobile/CHANGELOG.md as its notes. A run by hand does the same on the commit it runs on, and can
+# also opt into iOS (which uploads an iPhone build to TestFlight with `bun run release-ios` signed
+# in with an App Store Connect API key). The Android build runs `bun run release-android` with the
+# release keystore. Publishing the draft, without making it the latest release, which stays the
+# CLI's, makes it the update Android apps install. docs/releasing-mobile.md has the steps.
 name: Release phone app
 
 on:
@@ -17,8 +15,8 @@ on:
       platforms:
         description: What to release
         type: choice
-        options: [iOS and Android, iOS, Android]
-        default: iOS and Android
+        options: [Android, iOS and Android, iOS]
+        default: Android
 
 permissions:
   contents: read
@@ -45,7 +43,7 @@ jobs:
         name: Name the release after mobile/app.config.ts
         env:
           GH_TOKEN: ${{ github.token }}
-          # Empty for a pushed tag, which releases both.
+          # Empty for a pushed tag, which releases Android only unless iOS is chosen by hand.
           PLATFORMS: ${{ inputs.platforms }}
         run: |
           version=$(bun -e 'console.log((await import("./mobile/app.config.ts")).default().version)')
@@ -55,11 +53,11 @@ jobs:
             echo "::error::$GITHUB_REF_NAME does not match version $version in mobile/app.config.ts: set version there to ${GITHUB_REF_NAME#mobile-v} and tag that commit"
             exit 1
           fi
-          ios=true
+          ios=false
           android=true
           case $PLATFORMS in
-            iOS) android=false ;;
-            Android) ios=false ;;
+            "iOS and Android") ios=true ;;
+            iOS) ios=true; android=false ;;
           esac
           if [[ $android == true ]]; then
             # A release takes the tag that exists, so the build has to come from its commit.
