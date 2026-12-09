@@ -60,7 +60,7 @@ func placeholderState(c *ui.Context, m *mainWindow) {
 		ui.Row(c).TextColor(p.Label3).Children(func() { symbol(c, "bubble.left.and.bubble.right", 38, 1.4) })
 		ui.Text(c, L("No chat selected")).FontSize(fontSize(c, 15)).FontWeight(600)
 		ui.Text(c, L("Pick a conversation in the sidebar, or start a new one.")).FontSize(fontSize(c, 12.5)).TextColor(p.Label2).TextAlign(ui.Center)
-		if pushButton(c, L("New Bot…"), pushOptions{Large: true}).Margin(6, 0, 0, 0).Clicked() {
+		if pushButton(c, L("New Bot"), pushOptions{Large: true}).Margin(6, 0, 0, 0).Clicked() {
 			m.newBot()
 		}
 	})

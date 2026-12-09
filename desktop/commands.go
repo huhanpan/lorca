@@ -70,7 +70,7 @@ func selectedChatIsGroup() bool {
 
 // commandTable is every command, in menu order.
 var commandTable = []command{
-	{id: "newBot", title: func() string { return L("New Bot…") }, accelerator: "CmdOrCtrl+N", opensMain: true},
+	{id: "newBot", title: func() string { return L("New Bot") }, accelerator: "CmdOrCtrl+N", opensMain: true},
 	{id: "importBotTemplate", title: func() string { return L("New Bot from Template…") }, opensMain: true},
 	{id: "newGroupChat", title: func() string { return L("New Group Chat…") }, accelerator: "CmdOrCtrl+Shift+N", opensMain: true},
 	{id: "shareBotTemplate", title: func() string { return L("Share as Template…") }, enabled: func() bool { return selectedDMBot() != nil }},

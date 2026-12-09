@@ -4,6 +4,7 @@ import (
 	"math"
 	"slices"
 
+	"github.com/egoist/lorca/desktop/model"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -12,9 +13,7 @@ import (
 // numbers draw the phone app's masks and the website's paths (characters_test.go writes them).
 
 // botShapes are the bodies, in the order `crates/cli/src/model.rs` lists them as BOT_SHAPES.
-var botShapes = []string{
-	"blob", "pebble", "squircle", "cloud", "drop", "sparkle", "clover", "flower", "heart", "hex", "star", "cushion",
-}
+var botShapes = model.BotShapes
 
 // shapeFor is the bot's shape: the one it was given, or one its id picks (FNV-1a), so bots told
 // apart by nothing else still look different.

@@ -8,8 +8,9 @@ import { ActivityIndicator, Platform, StyleSheet, Text, useWindowDimensions, Vie
 import { Pressable } from "./Pressable";
 import { chatTitle, deletesBot, engine } from "../core/engine";
 import { isMuted, type Bot, type Chat, type Section } from "../core/model";
-import { markRead, mutate, useBotMap, useStore, useWorkingBotIds } from "../core/store";
-import { t, tc, useLanguage } from "../i18n";
+import { defaultNewBot } from "../core/newBot";
+import { deviceIsOnline, markRead, mutate, useBotMap, useStore, useWorkingBotIds } from "../core/store";
+import { language, t, tc, useLanguage } from "../i18n";
 import { ChatPeek } from "./ChatPeek";
 import { ChatRow } from "./ChatRow";
 import { PaneWidth, useSidebarWidth } from "./layout";
@@ -151,7 +152,7 @@ export function ChatsScreen({ sidebar = false, bar = true }: { sidebar?: boolean
 
   return (
     <>
-      {bar ? <ChatsBar /> : null}
+      {bar ? <ChatsBar sidebar={sidebar} /> : null}
       <View style={styles.screen}>
         <FlashList
           style={styles.list}
@@ -191,7 +192,7 @@ export function ChatsScreen({ sidebar = false, bar = true }: { sidebar?: boolean
 /// status in the title slot. The list shows it in its own stack's bar; the phone's Bots tab shows
 /// it in the bar of the stack around the tabs, the one a chat slides into, so that one bar carries
 /// the list's buttons and then the chat's (TabsLayout).
-export function ChatsBar() {
+export function ChatsBar({ sidebar = false }: { sidebar?: boolean }) {
   useLanguage();
   const p = usePalette();
   const router = useRouter();
@@ -201,6 +202,26 @@ export function ChatsBar() {
   const relayUrl = useStore((s) => s.relayUrl);
   // The Attention button shows while something waits on the user.
   const needsAttention = useStore((s) => s.attention.items.length > 0);
+  const creatingBot = useRef(false);
+  const createNewBot = useCallback(async () => {
+    if (creatingBot.current) return;
+    const { devices, bots, providers, openChatId } = useStore.getState();
+    const draft = defaultNewBot(devices, bots, providers, deviceIsOnline, language);
+    if (!draft) {
+      alert(t("Could not create the bot"), t("Pair a computer running macOS, Linux, or Windows first. Phones never run bots."));
+      return;
+    }
+    creatingBot.current = true;
+    try {
+      const { chatId } = await engine.createBot(draft);
+      if (sidebar && openChatId) router.replace(`/chat/${chatId}`);
+      else router.push(`/chat/${chatId}`);
+    } catch (error) {
+      alert(t("Could not create the bot"), error instanceof Error ? error.message : String(error));
+    } finally {
+      creatingBot.current = false;
+    }
+  }, [router, sidebar]);
   return (
     <>
     {Platform.OS === "ios" ? (
@@ -214,7 +235,7 @@ export function ChatsBar() {
             <Stack.Toolbar.MenuAction icon="person.2.fill" onPress={() => router.push("/new-group")}>
               {t("New Group Chat")}
             </Stack.Toolbar.MenuAction>
-            <Stack.Toolbar.MenuAction icon="person.badge.plus" onPress={() => router.push("/new-bot")}>
+            <Stack.Toolbar.MenuAction icon="person.badge.plus" onPress={() => void createNewBot()}>
               {t("New Bot")}
             </Stack.Toolbar.MenuAction>
             <Stack.Toolbar.MenuAction icon="square.and.arrow.down" onPress={() => router.push("/template")}>
@@ -240,7 +261,7 @@ export function ChatsBar() {
             <Stack.Toolbar.MenuAction icon={AndroidIcons.group} onPress={() => router.push("/new-group")}>
               {t("New Group Chat")}
             </Stack.Toolbar.MenuAction>
-            <Stack.Toolbar.MenuAction icon={AndroidIcons.personAdd} onPress={() => router.push("/new-bot")}>
+            <Stack.Toolbar.MenuAction icon={AndroidIcons.personAdd} onPress={() => void createNewBot()}>
               {t("New Bot")}
             </Stack.Toolbar.MenuAction>
             <Stack.Toolbar.MenuAction icon={AndroidIcons.download} onPress={() => router.push("/template")}>
