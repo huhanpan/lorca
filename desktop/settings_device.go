@@ -36,10 +36,10 @@ func (s settingsPane) bots(c *ui.Context, m *mainWindow) {
 				if len(bots) == 0 {
 					keyValueRow(c, k, L("No bots assigned"), "", false, &p.Label2)
 				}
-				addElement, add := actionRow(c, k, L("New"), actionRowOptions{Tint: &p.Label2, Action: L("New Bot…")})
+				addElement, add := actionRow(c, k, L("New"), actionRowOptions{Tint: &p.Label2, Action: L("New Bot")})
 				s.mark(c, addElement, L("New"))
 				if add.Action {
-					m.newBot()
+					m.newBotOn(device.ID)
 				}
 			})
 		})

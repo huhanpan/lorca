@@ -812,7 +812,7 @@ func (m *mainWindow) leadingButtons(c *ui.Context, inContent bool) {
 		if !m.isSettings() {
 			create := hoverButton(c, hoverButtonOptions{Symbol: "plus", Tooltip: L("Create")})
 			create.Menu(func(menu *ui.Menu) {
-				if menu.Item(L("Create New Bot…")).Chosen() {
+				if menu.Item(L("Create New Bot")).Chosen() {
 					runCommand("newBot")
 				}
 				if menu.Item(L("Create Group Chat…")).Chosen() {
@@ -964,9 +964,18 @@ func (m *mainWindow) shortcuts(c *ui.Context) {
 
 // MARK: - Actions
 
-// newBot makes a bot: every bot has a direct chat, so creating one lands in that chat right away.
+// newBot makes a bot right away with default settings and a random name, and opens its direct chat.
 func (m *mainWindow) newBot() {
-	m.presentNewBot(func(botID string) { m.open(store.DM(botID)) })
+	m.newBotOn("")
+}
+
+func (m *mainWindow) newBotOn(runnerID string) {
+	botID, ok := store.CreateDefaultBot(runnerID)
+	if !ok {
+		m.showNote(L("No Runner is paired"), L("No Runner is paired. Bots run on a Device with macOS, Linux, or Windows."))
+		return
+	}
+	m.open(store.DM(botID))
 }
 
 // newGroupChat makes a group chat and lands in it.

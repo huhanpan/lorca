@@ -797,6 +797,11 @@ func (d *Device) Symbol() string {
 
 // MARK: - Bot
 
+// BotShapes are the character bodies, in the order `crates/cli/src/model.rs` lists them as BOT_SHAPES.
+var BotShapes = []string{
+	"blob", "pebble", "squircle", "cloud", "drop", "sparkle", "clover", "flower", "heart", "hex", "star", "cushion",
+}
+
 type Accent string
 
 // Accents in the order the Look sheet offers them.

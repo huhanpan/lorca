@@ -46,7 +46,6 @@ func TestRenderBotSheets(t *testing.T) {
 		name string
 		open func(m *mainWindow)
 	}{
-		{"sheet-newbot", func(m *mainWindow) { m.presentNewBot(nil) }},
 		{"sheet-look", func(m *mainWindow) { m.presentBotLook("bot-nova") }},
 		{"sheet-pairing", func(m *mainWindow) { m.presentPairing() }},
 		{"sheet-routine", func(m *mainWindow) { m.presentRoutine("rt-reviews", store.Bot("bot-nova"), nil) }},
@@ -113,69 +112,70 @@ func lookTestImage(t *testing.T) string {
 	return path
 }
 
-func TestNewBotSheet(t *testing.T) {
-	var created string
-	m, tt := sheetTester(t, func(m *mainWindow) { m.presentNewBot(func(id string) { created = id }) })
-	if !tt.HasText(L("%@ is not connected yet. The bot is created now and its first turn waits until you connect it in Settings.", "DeepSeek")) &&
-		!tt.HasText(L("%@ is connected. Turns run on %@.", "DeepSeek", "Workbench")) {
-		t.Errorf("no note: %q", tt.Texts())
-	}
-	// Create Bot waits for a name.
-	if err := tt.Click(L("Create Bot")); err != nil {
-		t.Fatal(err)
-	}
+func TestNewBotCreatesImmediatelyWithDefaults(t *testing.T) {
+	m := demoWindow(t)
+	tt := ui.NewTester(m.frame(m.view), 1000, 760)
+	runPosts()
+	tt.Frame()
+
+	before := len(store.Bots)
+	m.newBot()
 	settle(tt)
-	if created != "" || !m.hasSheet() {
-		t.Fatal("created a bot without a name")
+
+	if m.hasSheet() {
+		t.Fatal("newBot opened a confirmation sheet instead of creating immediately")
 	}
-	if !tt.Focused(L("Name")) {
-		t.Error("the name field does not have the focus")
+	if len(store.Bots) != before+1 {
+		t.Fatalf("bot count = %d, want %d", len(store.Bots), before+1)
 	}
-	if err := tt.Click(L("Cloud")); err != nil {
-		t.Fatal(err)
+	bot := store.Bots[len(store.Bots)-1]
+	if strings.TrimSpace(bot.Name) == "" {
+		t.Error("new bot has an empty name")
 	}
+	if bot.Description != "" {
+		t.Errorf("new bot description = %q, want empty", bot.Description)
+	}
+	if !slices.Contains(model.BotShapes, bot.Shape) || !model.IsAccent(string(bot.Accent)) {
+		t.Errorf("new bot look = %q/%q", bot.Shape, bot.Accent)
+	}
+	if bot.RunnerID != store.DefaultRunner().ID || bot.Provider != store.PreferredProvider() || bot.Model != "" || bot.Thinking != "" {
+		t.Errorf("new bot runs %q on %q with %q/%q", bot.Provider, bot.RunnerID, bot.Model, bot.Thinking)
+	}
+	if m.selection.ChatID != store.DM(bot.ID) {
+		t.Errorf("selection = %q, want new bot DM %q", m.selection.ChatID, store.DM(bot.ID))
+	}
+
+	// Creating from a specific Runner assigns the bot to that Runner without a sheet.
+	m.newBotOn("dev-studio")
 	settle(tt)
-	// Back to the name field, right of its label.
-	label, _ := tt.Find(L("Name"))
-	tt.ClickAt(label.X+formLabelWidth+60, label.Y+label.H/2)
-	tt.Type("Analyst")
-	tt.Key(0, ui.KeyTab)
-	tt.Type("Reads the numbers.")
-	settle(tt)
-	renderTo(t, tt, "sheet-newbot-filled")
-	// Return in the description creates the bot.
-	tt.Key(0, ui.KeyEnter)
-	settle(tt)
-	if created == "" || m.hasSheet() {
-		t.Fatalf("Return did not create the bot (sheet up: %v)", m.hasSheet())
+	if m.hasSheet() {
+		t.Fatal("newBotOn opened a sheet")
 	}
-	bot := store.Bot(created)
-	if bot == nil || bot.Name != "Analyst" || bot.Description != "Reads the numbers." || bot.Shape != "cloud" || bot.Accent != "teal" {
-		t.Errorf("bot %+v", bot)
+	second := store.Bots[len(store.Bots)-1]
+	if second.RunnerID != "dev-studio" {
+		t.Errorf("second bot runner = %q, want dev-studio", second.RunnerID)
 	}
-	if bot != nil && (bot.RunnerID != "dev-workbench" || bot.Provider != model.ProviderKinds[0] || bot.Model != "" || bot.Thinking != "") {
-		t.Errorf("bot runs %q on %q with %q/%q", bot.Provider, bot.RunnerID, bot.Model, bot.Thinking)
+	if second.Name == bot.Name {
+		t.Errorf("consecutive quick-added bots got the same name %q", second.Name)
 	}
 }
 
-// New Bot offers no decision provider, and no decision model of a provider that has some.
-func TestNewBotLeavesDecisionModelsOut(t *testing.T) {
-	_, tt := sheetTester(t, func(m *mainWindow) { m.presentNewBot(nil) })
-	if err := tt.Click("DeepSeek (API key)"); err != nil {
-		t.Fatalf("%v in %q", err, tt.Texts())
-	}
-	if got := tt.Menu(); slices.Contains(got, "OpenRouter Decisions (Custom)") || !slices.Contains(got, "Ollama (Custom)") {
-		t.Errorf("providers %q", got)
-	}
-	if err := tt.ChooseMenuItem("OpenCode Zen (API key)"); err != nil {
-		t.Fatal(err)
-	}
+func TestNewBotWithoutRunnerShowsNote(t *testing.T) {
+	m := demoWindow(t)
+	store.Devices = nil
+	tt := ui.NewTester(m.frame(m.view), 1000, 760)
+	runPosts()
+	tt.Frame()
+
+	before := len(store.Bots)
+	m.newBot()
 	settle(tt)
-	if err := tt.Click(L("Default (%@)", "DeepSeek V4.1 Flash")); err != nil {
-		t.Fatalf("%v in %q", err, tt.Texts())
+
+	if len(store.Bots) != before {
+		t.Fatalf("created a bot without a Runner (%d -> %d)", before, len(store.Bots))
 	}
-	if got := tt.Menu(); slices.Contains(got, "Jev 1.13") || slices.Contains(got, "Jev 1.13 Free") || len(got) != 4 {
-		t.Errorf("models %q", got)
+	if !m.hasSheet() || !tt.HasText(L("No Runner is paired")) {
+		t.Errorf("expected no-runner note, sheet up=%v texts=%q", m.hasSheet(), tt.Texts())
 	}
 }
 
